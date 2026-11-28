@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 26.11.7 (28.11.2026)
 
 - **NINA-Meldungen des Kreises einstellbar:** Neue Option *NINA-Meldungen des Kreises* mit drei Stufen: *Nur wenn das Warngebiet den Ort trifft* (Standard, wie bisher, gut 1 km Rand), *Im Umkreis um den Ort* (Meldungen, deren Warngebiet höchstens *Umkreis* km entfernt liegt, 1 bis 100 km, Standard 10) und *Ganzer Kreis* (alles, was NINA für den Kreis meldet, wie in der NINA-App; die Warngebiete werden dann nicht geladen). Bestehende Einträge bleiben ohne Änderung beim bisherigen Verhalten. Nach dem Ändern lädt die Integration neu und prüft die Meldungen gleich nach der neuen Einstellung; gemerkte Entscheidungen aus der alten Einstellung gelten nicht weiter (#1).
 - **Regenradar:** Neue Entitäten aus dem Niederschlagsradar des DWD (über Bright Sky, alle 5 Minuten, für die Radarzelle deines Orts): *Regenradar* (Niederschlag jetzt in mm/h, Attribut `forecast` mit den nächsten zwei Stunden in 5-Minuten-Schritten, dazu `next_start`, `next_end`, `next_length`), *Nächster Regen (Radar)* (Beginn als Zeitpunkt, Attribute `end`, `length`, `max`, `sum`) und *Regen in 15 Minuten*, *Regen in 30 Minuten*, *Regen in 60 Minuten*. Die Attribute heißen wie in der Integration *DWD Precipitation Forecast*, die damit entfallen kann. Das Radar hält den Start nicht auf; ist es nicht erreichbar, sind nur diese Entitäten nicht verfügbar. *Regen in* und *Regen in der nächsten Stunde* bleiben, wie sie sind (#1).
