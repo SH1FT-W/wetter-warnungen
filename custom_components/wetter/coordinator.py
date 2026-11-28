@@ -40,6 +40,9 @@ from homeassistant.util.unit_conversion import (
 from . import health, model, netatmo, warnings
 from .api import BrightSkyClient, DwdHealthClient, NinaClient, WetterError
 from .const import (
+    CONF_NINA_AREA,
+    CONF_NINA_RADIUS,
+    DEFAULT_NINA_RADIUS,
     DOMAIN,
     EVENT_WARNING_ENDED,
     EVENT_WARNING_NEW,
@@ -51,6 +54,9 @@ from .const import (
     HEALTH_RETRIES,
     LOCAL_KEYS,
     LOCAL_MAX_AGE,
+    NINA_AREA_DISTRICT,
+    NINA_AREA_HOME,
+    NINA_AREA_RADIUS,
     NINA_AREA_WAIT,
     RADAR_INTERVAL,
     UPDATE_INTERVAL,
@@ -330,6 +336,14 @@ class WarningsCoordinator(_Saving):
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.warnings")
         self._latitude, self._longitude = float(entry.data[CONF_LATITUDE]), float(entry.data[CONF_LONGITUDE])
         self._where = place(self._latitude, self._longitude)
+        # Which district messages count (options): home only (default), within a radius, or the whole district
+        mode = entry.options.get(CONF_NINA_AREA, NINA_AREA_HOME)
+        self._district = mode == NINA_AREA_DISTRICT
+        self._radius: float | None = (
+            float(entry.options.get(CONF_NINA_RADIUS, DEFAULT_NINA_RADIUS)) if mode == NINA_AREA_RADIUS else None
+        )
+        # Stored with the decisions: after a change of the option the old decisions no longer apply
+        self._filter = "district" if self._district else "home" if self._radius is None else f"radius:{self._radius:g}"
         # Volltexte und Warngebiete der NINA-Meldungen je Kennung+Version (ändern sich nur mit neuer Version)
         self._details: dict[str, dict[str, Any]] = {}
         self._geometry: dict[str, dict[str, Any]] = {}
@@ -369,7 +383,8 @@ class WarningsCoordinator(_Saving):
             # warning that also covers the new place gets no second "new".
             return False
         hits = stored.get("nina_hits")
-        if isinstance(hits, dict):
+        # decisions made under another area option are dropped (stored before 26.11.7 = home only)
+        if isinstance(hits, dict) and stored.get("nina_filter", "home") == self._filter:
             self._hits = {str(k): bool(v) for k, v in hits.items()}
         self.async_set_updated_data(stored)
         return True
@@ -415,6 +430,7 @@ class WarningsCoordinator(_Saving):
             "ars": ars,
             "stale": stale,
             "nina_hits": dict(self._hits),
+            "nina_filter": self._filter,
             "announced": announced,
             "missing": dict(self._missing),
         }
@@ -470,7 +486,9 @@ class WarningsCoordinator(_Saving):
             _LOGGER.debug("NINA nicht erreichbar, behalte die letzten Meldungen: %s", err)
             return None
         await self._fetch(items, self._details, self.nina.warning, "Volltext")
-        await self._fetch(items, self._geometry, self.nina.geometry, "Warngebiet")
+        if not self._district:
+            # the whole district counts: the areas are not needed
+            await self._fetch(items, self._geometry, self.nina.geometry, "Warngebiet")
         keys = {warnings.item_key(i) for i in items}
         ids = {str(i.get("id")) for i in items}
         self._details = {k: v for k, v in self._details.items() if k in keys}
@@ -495,10 +513,13 @@ class WarningsCoordinator(_Saving):
 
     def _affected(self, item: dict[str, Any], now: datetime) -> bool:
         """Does the message's area hit the home? Unknown area (download failed) never flips an earlier decision."""
+        if self._district:
+            return True
         key, wid = warnings.item_key(item), str(item.get("id"))
         if key in self._geometry:
             # Area loaded: it decides. A loaded area without usable polygons counts for the whole district.
-            self._hits[wid] = warnings.covers(self._geometry[key], self._latitude, self._longitude) is not False
+            hit = warnings.covers(self._geometry[key], self._latitude, self._longitude, self._radius)
+            self._hits[wid] = hit is not False
             return self._hits[wid]
         if wid in self._hits:
             # Area of this version (or after a restart) not loadable: keep the decision for this message

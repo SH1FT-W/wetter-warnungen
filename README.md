@@ -29,7 +29,7 @@ Das Wetter an deinem Zuhause in Home Assistant: die **Vorhersage des Deutschen W
 | Vorhersage | DWD (MOSMIX) über [Bright Sky](https://brightsky.dev), stündlich für 48 Stunden, täglich für 8 Tage | alle 10 Minuten |
 | Aktuelle Werte | Nächste DWD-Station, oder deine Sensoren in der Nähe, solange sie höchstens eine Stunde alt sind | alle 10 Minuten, eigene Sensoren sofort |
 | DWD-Warnungen | Bright Sky, genau für deine Gemeinde | alle 2 Minuten |
-| Weitere Warnungen | MoWaS, KATWARN, BIWAPP, Hochwasser und Polizei aus dem Warnsystem des Bundes (NINA), nur wenn das Warngebiet dein Zuhause trifft | alle 2 Minuten |
+| Weitere Warnungen | MoWaS, KATWARN, BIWAPP, Hochwasser und Polizei aus dem Warnsystem des Bundes (NINA), nur wenn das Warngebiet dein Zuhause trifft (einstellbar: Umkreis oder ganzer Kreis) | alle 2 Minuten |
 | Pollen und UV | Open-Data-Server des DWD: acht Pollenarten für deine Region, UV-Index vom nächsten DWD-Ort | einmal am Tag |
 | Regen in X Minuten | Aus der stündlichen Vorhersage | alle 10 Minuten |
 | Regenradar | Niederschlagsradar des DWD über Bright Sky: dein Ort in 5-Minuten-Schritten für die nächsten zwei Stunden | alle 5 Minuten |
@@ -49,6 +49,7 @@ Du brauchst Home Assistant 2026.9 oder neuer und einen Ort in Deutschland.
 2. **Integration hinzufügen.** **Einstellungen > Geräte & Dienste > Integration hinzufügen > Wetter & Warnungen.** Der **Name** gibt den Entitäten ihren Namen („Wetter“ ergibt `weather.wetter`), der **Ort** ist mit dem Zuhause vorbelegt. Die Integration fragt einmal bei Bright Sky nach, ob es dort Daten gibt. Jeder Ort lässt sich nur einmal einrichten.
 3. **Werte aus der Nachbarschaft (optional).** Unter **Konfigurieren** nimmt jedes Feld einen vorhandenen Sensor, egal von welchem Hersteller (Ecowitt, Davis, Shelly, Netatmo und andere). Leer bedeutet DWD-Station. Andere Einheiten (m/s, mph, kPa, inHg, °F, Zoll) rechnet die Integration selbst um. Gut geeignet sind Temperatur, Luftfeuchte und Niederschlag der letzten Stunde; Luftdruck nur, wenn er auf Meereshöhe umgerechnet ist, Wind nur von frei stehenden Windmessern. Einen Netatmo-Wetterbereich trägt die Integration selbst ein; andere Sensoren schlägt sie nicht vor, weil sie nicht weiß, ob ein Thermometer draußen hängt.
 4. **Pollenflug und UV-Index** sind an. Der Schalter in den Optionen entfernt sie, dann fragt die Integration den DWD-Server dafür nicht mehr.
+5. **NINA-Meldungen des Kreises (optional).** NINA meldet Bevölkerungsschutz, Polizei und Hochwasser für den ganzen Kreis. In den Optionen legst du fest, welche davon zählen: **Nur wenn das Warngebiet den Ort trifft** (Standard, gut 1 km Rand), **Im Umkreis um den Ort** (Meldungen, deren Warngebiet höchstens so viele Kilometer entfernt liegt, wie unter **Umkreis** steht, 1 bis 100 km) oder **Ganzer Kreis** (alles, was NINA für den Kreis meldet, wie in der NINA-App).
 
 Den Ort später ändern: **Drei-Punkte-Menü > Neu konfigurieren**. Entitäten, Optionen und Verlauf bleiben.
 
@@ -198,6 +199,7 @@ mode: queued
 
 - **Werte bleiben auf DWD, obwohl Sensoren eingetragen sind.** Sensor *Quelle* ansehen. Ist dein Sensor nicht verfügbar oder älter als eine Stunde, gilt DWD. Netatmo-Wetterbereiche brauchen nach einem Neustart oft einige Minuten.
 - **Keine Meldungen für den Kreis.** Attribut `area` des Sensors *Warnungen* prüfen; der Kreis wird aus der DWD-Warnzelle der Gemeinde abgeleitet.
+- **Die NINA-App zeigt eine Meldung, die Integration nicht.** Meist trifft ihr Warngebiet dein Zuhause nicht (etwa eine Sperrung in einem anderen Ortsteil). In den Optionen unter *NINA-Meldungen des Kreises* einen Umkreis oder den ganzen Kreis wählen.
 - **Debug-Protokoll:** **Drei-Punkte-Menü > Debug-Protokollierung aktivieren** oder:
 
   ```yaml
@@ -222,7 +224,7 @@ Wenn du ein [Issue](https://github.com/SH1FT-W/wetter-warnungen/issues) öffnest
 <summary>So funktioniert es</summary>
 
 - **Start ohne Warten.** Der letzte Stand kommt aus dem Speicher, die erste Abfrage erst, wenn Home Assistant fertig gestartet ist. Gespeichert wird nur, wenn sich etwas geändert hat.
-- **Warnungen.** DWD-Meldungen aus NINA werden übersprungen, weil sie schon gemeindegenau von Bright Sky kommen. Kreis-Meldungen werden gegen ihr Warngebiet geprüft, gut 1 km Rand zählt mit. Volltexte und Warngebiete lädt die Integration nur für neue oder geänderte Meldungen.
+- **Warnungen.** DWD-Meldungen aus NINA werden übersprungen, weil sie schon gemeindegenau von Bright Sky kommen. Kreis-Meldungen werden gegen ihr Warngebiet geprüft, gut 1 km Rand zählt mit (mit der Option *Im Umkreis* der eingestellte Abstand zum Rand des Warngebiets; *Ganzer Kreis* prüft nicht und lädt die Warngebiete gar nicht). Volltexte und Warngebiete lädt die Integration nur für neue oder geänderte Meldungen.
 - **Regen in.** Bei gemessenem Regen der letzten Stunde (dein Sensor oder die Station) steht 0, sonst zählt die erste nasse Vorhersagestunde der nächsten 48 Stunden. Ohne Regen in 48 Stunden: unbekannt.
 - **Pollen und UV.** Der DWD veröffentlicht einmal am Tag. Die Integration prüft stündlich und lädt nur, wenn neue Dateien fällig sind; um Mitternacht rückt morgen auf heute. Ein Ausfall des DWD-Servers lässt die letzten Werte stehen.
 - **Gefühlte Temperatur** rechnet die Integration selbst (Steadman-Formel wie Open-Meteo), der DWD liefert sie nicht.

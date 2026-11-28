@@ -317,7 +317,7 @@ async def test_switched_off(hass: HomeAssistant, brightsky: AiohttpClientMocker,
     assert registry.async_get(HAZEL) is not None
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], {CONF_POLLEN_UV: False})
-    assert entry.options == {CONF_POLLEN_UV: False}, "Aus bleibt gespeichert"
+    assert entry.options[CONF_POLLEN_UV] is False, "Aus bleibt gespeichert"
     await hass.async_block_till_done(wait_background_tasks=True)
     assert entry.runtime_data.health is None
     assert registry.async_get(HAZEL) is None and registry.async_get(UV_TODAY) is None

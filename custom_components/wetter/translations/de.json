@@ -44,7 +44,9 @@
           "local_pressure": "Luftdruck (Meereshöhe)",
           "local_wind_speed": "Windgeschwindigkeit",
           "local_wind_gust": "Windböen",
-          "pollen_uv": "Pollenflug und UV-Index"
+          "pollen_uv": "Pollenflug und UV-Index",
+          "nina_area": "NINA-Meldungen des Kreises",
+          "nina_radius": "Umkreis"
         },
         "data_description": {
           "local_temperature": "Sensor mit der Temperatur aus deiner Nähe, z. B. ein Netatmo-Wetterbereich.",
@@ -53,8 +55,19 @@
           "local_pressure": "Nur mit Luftdruck auf Meereshöhe (wie der DWD); Netatmo-Bereiche liefern den nicht zuverlässig.",
           "local_wind_speed": "Nur mit frei stehendem Windmesser; geschützte Stationen messen deutlich zu wenig.",
           "local_wind_gust": "Wie Windgeschwindigkeit, für Böen.",
-          "pollen_uv": "Pollenflug und UV-Index des DWD (einmal am Tag neu). Aus entfernt die Entitäten."
+          "pollen_uv": "Pollenflug und UV-Index des DWD (einmal am Tag neu). Aus entfernt die Entitäten.",
+          "nina_area": "Meldungen von Bevölkerungsschutz, Polizei und Hochwasser (nicht DWD) kommen für den ganzen Kreis. Hier legst du fest, welche davon zählen.",
+          "nina_radius": "Nur bei „Im Umkreis“: Meldungen, deren Warngebiet höchstens so weit vom Ort entfernt liegt."
         }
+      }
+    }
+  },
+  "selector": {
+    "nina_area": {
+      "options": {
+        "home": "Nur wenn das Warngebiet den Ort trifft",
+        "radius": "Im Umkreis um den Ort",
+        "district": "Ganzer Kreis"
       }
     }
   },

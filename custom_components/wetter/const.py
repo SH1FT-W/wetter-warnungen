@@ -17,6 +17,16 @@ WARNINGS_INTERVAL: Final = timedelta(minutes=2)
 # A new district message whose area (GeoJSON) cannot be loaded is held back this long (a few retries), then it
 # counts for the whole district: better a warning too many than a concealed one.
 NINA_AREA_WAIT: Final = timedelta(minutes=5)
+# Which NINA district messages count (options): only those whose area hits the home (default, the behaviour up to
+# 26.11.6), those whose area lies within `nina_radius` km of the home, or every message of the district
+CONF_NINA_AREA: Final = "nina_area"
+CONF_NINA_RADIUS: Final = "nina_radius"
+NINA_AREA_HOME: Final = "home"
+NINA_AREA_RADIUS: Final = "radius"
+NINA_AREA_DISTRICT: Final = "district"
+NINA_AREAS: Final = (NINA_AREA_HOME, NINA_AREA_RADIUS, NINA_AREA_DISTRICT)
+DEFAULT_NINA_RADIUS: Final = 10
+MAX_NINA_RADIUS: Final = 100
 # so viele Warn-Sensoren (wie die Plätze bei NINA)
 WARNING_SLOTS: Final = 5
 

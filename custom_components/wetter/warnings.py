@@ -130,28 +130,51 @@ def from_nina(item: dict[str, Any], detail: dict[str, Any] | None) -> dict[str, 
 
 # Rand-Toleranz um die Warnpolygone in Grad (gut 1 km): Zuhause knapp außerhalb zählt noch als betroffen
 _EDGE_TOLERANCE = 0.01
+# km per degree of latitude (mean earth radius 6371 km); distances are measured in latitude degrees with the
+# longitude squeezed by cos(latitude), precise enough for the up to 100 km of the radius option
+_KM_PER_DEGREE = 111.195
 
 
-def _in_ring(lon: float, lat: float, ring: list[Any], tol: float) -> bool:
-    """Punkt im Ring (Strahlverfahren) oder höchstens `tol` Grad (Länge um cos(Breite) gestaucht) von einer Kante."""
+def tolerance(radius_km: float | None) -> float:
+    """Edge tolerance in degrees: the default margin, or the radius in km (never less than the default margin)."""
+    if radius_km is None:
+        return _EDGE_TOLERANCE
+    return max(_EDGE_TOLERANCE, float(radius_km) / _KM_PER_DEGREE)
+
+
+def _ring(lon: float, lat: float, ring: list[Any]) -> tuple[bool, float] | None:
+    """Is the point inside the ring (ray casting), and its distance to the nearest edge in degrees (longitude
+    squeezed by cos(latitude)); None for a ring with fewer than three usable points."""
     pts = [(float(c[0]), float(c[1])) for c in ring if isinstance(c, (list, tuple)) and len(c) >= 2]
     if len(pts) < 3:
-        return False
+        return None
     inside = False
+    nearest = math.inf
     kx = math.cos(math.radians(lat))
     j = len(pts) - 1
     for i, (xi, yi) in enumerate(pts):
         xj, yj = pts[j]
         if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi) + xi:
             inside = not inside
-        # Abstand zur Kante i–j in gestauchten Grad
+        # distance to the edge i-j in squeezed degrees
         dx, dy = (xj - xi) * kx, yj - yi
         px, py = (lon - xi) * kx, lat - yi
         t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, (px * dx + py * dy) / (dx * dx + dy * dy)))
-        if math.hypot(px - t * dx, py - t * dy) <= tol:
-            return True
+        nearest = min(nearest, math.hypot(px - t * dx, py - t * dy))
         j = i
-    return inside
+    return inside, nearest
+
+
+def _in_ring(lon: float, lat: float, ring: list[Any], tol: float) -> bool:
+    """Punkt im Ring oder höchstens `tol` Grad von einer Kante."""
+    found = _ring(lon, lat, ring)
+    return found is not None and (found[0] or found[1] <= tol)
+
+
+def _in_hole(lon: float, lat: float, hole: list[Any], tol: float | None) -> bool:
+    """Point inside a hole of the area; with a radius (`tol`) only when the hole's edge is farther than that."""
+    found = _ring(lon, lat, hole)
+    return found is not None and found[0] and (tol is None or found[1] > tol)
 
 
 def _polygons(geojson: Any) -> list[list[Any]]:
@@ -171,21 +194,23 @@ def _polygons(geojson: Any) -> list[list[Any]]:
     return []
 
 
-def covers(geojson: Any, latitude: float, longitude: float) -> bool | None:
+def covers(geojson: Any, latitude: float, longitude: float, radius_km: float | None = None) -> bool | None:
     """Liegt das Zuhause im Warngebiet? None, wenn die Geometrie fehlt oder unbrauchbar ist (dann gilt der Kreis).
 
     NINA liefert Kreis-Meldungen für den ganzen Kreis, auch wenn das Warngebiet (z. B. die Nordseeküste bis in den
     Tidebereich) nur einen Zipfel davon berührt. Das GeoJSON der Meldung zeigt die echten Flächen; Löcher gelten.
+    With `radius_km` an area at most that far from the home counts too (distance to its edge).
     """
+    tol = tolerance(radius_km)
     polygons = _polygons(geojson)
     rings = [r for p in polygons for r in p if isinstance(r, list)]
     if not rings:
         return None
     for poly in polygons:
         rings = [r for r in poly if isinstance(r, list)]
-        if not rings or not _in_ring(longitude, latitude, rings[0], _EDGE_TOLERANCE):
+        if not rings or not _in_ring(longitude, latitude, rings[0], tol):
             continue
-        if not any(_in_ring(longitude, latitude, hole, -1.0) for hole in rings[1:]):
+        if not any(_in_hole(longitude, latitude, hole, None if radius_km is None else tol) for hole in rings[1:]):
             return True
     return False
 

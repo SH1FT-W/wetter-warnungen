@@ -16,6 +16,12 @@ from homeassistant.helpers.selector import (
     EntitySelectorConfig,
     LocationSelector,
     LocationSelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
 )
 from homeassistant.util import dt as dt_util
@@ -30,8 +36,14 @@ from .const import (
     CONF_LOCAL_TEMPERATURE,
     CONF_LOCAL_WIND_GUST,
     CONF_LOCAL_WIND_SPEED,
+    CONF_NINA_AREA,
+    CONF_NINA_RADIUS,
     CONF_POLLEN_UV,
+    DEFAULT_NINA_RADIUS,
     DOMAIN,
+    MAX_NINA_RADIUS,
+    NINA_AREA_HOME,
+    NINA_AREAS,
 )
 
 LOCAL_CLASSES: dict[str, str | list[str]] = {
@@ -135,4 +147,15 @@ class WetterOptionsFlow(OptionsFlowWithReload):
             marker = vol.Optional(key, description={"suggested_value": current} if current else None)
             fields[marker] = EntitySelector(EntitySelectorConfig(domain="sensor", device_class=device_class))
         fields[vol.Optional(CONF_POLLEN_UV, default=bool(options.get(CONF_POLLEN_UV, True)))] = BooleanSelector()
+        # Which NINA district messages count; the radius is only used with "radius"
+        fields[vol.Required(CONF_NINA_AREA, default=options.get(CONF_NINA_AREA, NINA_AREA_HOME))] = SelectSelector(
+            SelectSelectorConfig(options=list(NINA_AREAS), translation_key=CONF_NINA_AREA, mode=SelectSelectorMode.LIST)
+        )
+        fields[vol.Required(CONF_NINA_RADIUS, default=options.get(CONF_NINA_RADIUS, DEFAULT_NINA_RADIUS))] = (
+            NumberSelector(
+                NumberSelectorConfig(
+                    min=1, max=MAX_NINA_RADIUS, step=1, unit_of_measurement="km", mode=NumberSelectorMode.BOX
+                )
+            )
+        )
         return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))

@@ -27,7 +27,8 @@ AwesomeVersion: `26.10.x` gilt als neuer als das alte `1.3.4`. Jede Änderung in
 - Start ohne Warten: Stand aus dem Store, erste Abfrage erst nach `homeassistant_started`; Pollen/UV nie blockierend.
 - Netatmo-Bereich: nur Temperatur/Feuchte/Regen sinnvoll (Druck nicht auf Meereshöhe, Wind zu geschützt).
 - Warnungen: DWD Gemeinde-genau aus Bright Sky, darum NINA-DWD-Meldungen übersprungen. NINA-Kreis-Meldungen nur, wenn
-  ihr Warngebiet die Heimkoordinaten trifft. Fällt eine Quelle aus, bleiben ihre letzten Warnungen (keine falsche
+  ihr Warngebiet die Heimkoordinaten trifft (Option `nina_area`: `home` Standard, `radius` mit `nina_radius` km, `district`;
+  Entscheidungen im Store mit `nina_filter`, bei anderer Einstellung verworfen). Fällt eine Quelle aus, bleiben ihre letzten Warnungen (keine falsche
   Entwarnung), Warn-Entitäten bleiben immer verfügbar.
 - `binary_sensor.<gerät>_warnung_1..5` mit denselben Attributen wie die NINA-Integration (Casora/Automationen).
 - Ereignisse `wetter_warning_new`/`wetter_warning_ended` je Warnungs-ID genau einmal, auch über Neustarts.

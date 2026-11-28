@@ -30,8 +30,12 @@ from custom_components.wetter.const import (
     CONF_LOCAL_TEMPERATURE,
     CONF_LOCAL_WIND_GUST,
     CONF_LOCAL_WIND_SPEED,
+    CONF_NINA_AREA,
+    CONF_NINA_RADIUS,
     CONF_POLLEN_UV,
+    DEFAULT_NINA_RADIUS,
     DOMAIN,
+    NINA_AREA_HOME,
     NINA_URL,
 )
 
@@ -440,7 +444,12 @@ async def test_options_flow(hass: HomeAssistant, brightsky: AiohttpClientMocker,
         result["flow_id"], {CONF_LOCAL_TEMPERATURE: "sensor.umgebung_temperatur"}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_LOCAL_TEMPERATURE: "sensor.umgebung_temperatur", CONF_POLLEN_UV: True}
+    assert entry.options == {
+        CONF_LOCAL_TEMPERATURE: "sensor.umgebung_temperatur",
+        CONF_POLLEN_UV: True,
+        CONF_NINA_AREA: NINA_AREA_HOME,
+        CONF_NINA_RADIUS: DEFAULT_NINA_RADIUS,
+    }, "NINA-Bereich bleibt beim Standard (nur Zuhause)"
     await hass.async_block_till_done()
     assert hass.states.get("sensor.wetter_temperatur").state == "15.0", "nach dem Neuladen aktiv"
     again = await hass.config_entries.options.async_init(entry.entry_id)
