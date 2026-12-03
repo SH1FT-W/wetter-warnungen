@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 26.12.1 (03.12.2026)
+
 - **Fix Wetterzustand bei Gewitter ohne Regen:** Meldet der DWD Gewitter, während der eigene Regenmesser trocken bleibt, zeigt die Wetter-Entität *Gewitter ohne Regen* (`lightning`). Der Sensor *Wetterzustand* kannte diesen Zustand nicht und wurde dann nicht angelegt bzw. nicht aktualisiert (Fehler im Log „not in the list of options“). Jetzt zeigt er *Gewitter ohne Regen* wie die Wetter-Entität.
 
 ## 26.11.7 (28.11.2026)
