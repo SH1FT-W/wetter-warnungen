@@ -27,7 +27,8 @@ CONDITIONS = {
     "hail": "hail",
     "thunderstorm": "lightning-rainy",
 }
-ALL_CONDITIONS = sorted({*CONDITIONS.values(), "pouring"})
+# "lightning": thunderstorm without rain at the local rain gauge (coordinator)
+ALL_CONDITIONS = sorted({*CONDITIONS.values(), "pouring", "lightning"})
 # ab so viel Regen pro Stunde heißt es „Starkregen“
 POURING_MM = 4.0
 # Niederschlagsarten – die „schlimmste“ eines Tages bestimmt sein Symbol

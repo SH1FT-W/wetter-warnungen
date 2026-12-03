@@ -163,6 +163,7 @@
           "cloudy": "Cloudy",
           "fog": "Fog",
           "hail": "Hail",
+          "lightning": "Lightning",
           "lightning-rainy": "Thunderstorm",
           "partlycloudy": "Partly cloudy",
           "pouring": "Pouring",

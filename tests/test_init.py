@@ -279,6 +279,8 @@ async def test_local_dry_keeps_snow_and_hail(
     entry.add_to_hass(hass)
     await _setup(hass, entry)
     assert hass.states.get(WEATHER).state == expected
+    # the condition sensor offers every state the weather entity can show (lightning was missing)
+    assert hass.states.get("sensor.wetter_wetterzustand").state == expected
 
 
 async def test_values_cached_per_update(

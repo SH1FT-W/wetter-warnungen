@@ -6,7 +6,7 @@
 
 Worauf sich dieses Repo bei Home Assistant verlässt. Bei jeder Änderung am Code mitpflegen.
 
-**Getestet mit:** HA 2026.9.3 (Tests), 2026.12.0b0 (Tests, 26.11.2026) · **Mindestversion:** siehe `hacs.json` (2026.9.0)
+**Getestet mit:** HA 2026.9.3 (Tests), 2026.12.0 (Tests, 03.12.2026) · **Mindestversion:** siehe `hacs.json` (2026.9.0)
 
 ## Annahmen
 
@@ -30,6 +30,7 @@ Worauf sich dieses Repo bei Home Assistant verlässt. Bei jeder Änderung am Cod
 | `Store.async_delay_save(func, 0)` schreibt praktisch sofort | `coordinator.py` `WarningsCoordinator._async_update_data` | `tests/test_events.py::test_no_repeat_after_restart` |
 | `async_track_time_change(minute, second)` feuert zu jeder vollen Stunde | `__init__.py` `new_day` | `tests/test_health.py::test_fetch_only_when_due_and_shift_at_midnight` |
 | `UV_INDEX` als Einheit, `SensorDeviceClass.DURATION` mit `UnitOfTime.MINUTES` und `MEASUREMENT` | `sensor.py` | `tests/test_snapshot.py` |
+| `SensorDeviceClass.ENUM`: ein Zustand außerhalb von `options` ist ein Fehler (Entität wird nicht angelegt bzw. Schreiben scheitert), darum enthält `model.ALL_CONDITIONS` jeden Zustand, den `weather.py`/`coordinator.py` liefern können (auch `lightning`) | `sensor.py` *Wetterzustand* | `tests/test_init.py::test_local_dry_keeps_snow_and_hail` |
 | `SensorDeviceClass.TIMESTAMP` nimmt ein `datetime` mit Zeitzone als Zustand | `sensor.py` `RadarNextRain` | `tests/test_radar.py::test_shower_ahead` |
 | `_unrecorded_attributes` hält ein Attribut (`forecast`) aus dem Recorder | `sensor.py` `RadarSensor` | nicht abgesichert (ohne Wirkung wüchse nur die Datenbank) |
 | Die aiohttp-Session von HA schickt `Accept-Encoding` mit gzip (Bright Sky `/radar` mit `format=plain` verlangt es) | `api.py` `BrightSkyClient.radar` | nicht abgesichert (Fake-Session in den Tests; am 23.11.2026 gegen Bright Sky geprüft) |

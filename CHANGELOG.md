@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix Wetterzustand bei Gewitter ohne Regen:** Meldet der DWD Gewitter, während der eigene Regenmesser trocken bleibt, zeigt die Wetter-Entität *Gewitter ohne Regen* (`lightning`). Der Sensor *Wetterzustand* kannte diesen Zustand nicht und wurde dann nicht angelegt bzw. nicht aktualisiert (Fehler im Log „not in the list of options“). Jetzt zeigt er *Gewitter ohne Regen* wie die Wetter-Entität.
+
 ## 26.11.7 (28.11.2026)
 
 - **NINA-Meldungen des Kreises einstellbar:** Neue Option *NINA-Meldungen des Kreises* mit drei Stufen: *Nur wenn das Warngebiet den Ort trifft* (Standard, wie bisher, gut 1 km Rand), *Im Umkreis um den Ort* (Meldungen, deren Warngebiet höchstens *Umkreis* km entfernt liegt, 1 bis 100 km, Standard 10) und *Ganzer Kreis* (alles, was NINA für den Kreis meldet, wie in der NINA-App; die Warngebiete werden dann nicht geladen). Bestehende Einträge bleiben ohne Änderung beim bisherigen Verhalten. Nach dem Ändern lädt die Integration neu und prüft die Meldungen gleich nach der neuen Einstellung; gemerkte Entscheidungen aus der alten Einstellung gelten nicht weiter (#1).

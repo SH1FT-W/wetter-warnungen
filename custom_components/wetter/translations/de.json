@@ -163,6 +163,7 @@
           "cloudy": "Bewölkt",
           "fog": "Nebel",
           "hail": "Hagel",
+          "lightning": "Gewitter ohne Regen",
           "lightning-rainy": "Gewitter",
           "partlycloudy": "Teilweise bewölkt",
           "pouring": "Starkregen",
