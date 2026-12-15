@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 26.12.2 (15.12.2026)
+
 - **Fix Wetter-Entitäten bei Ausfall von Bright Sky:** War Bright Sky nicht erreichbar (wie in der Nacht zum 14.12. über neun Stunden mit Fehler 500/502), wurden alle Wetter-Entitäten *nicht verfügbar*, obwohl die zuletzt geladene Vorhersage die Zeit abdeckte; auch Neuladen half nicht. Jetzt gilt die letzte Vorhersage bis zu 24 Stunden weiter. Die Messwerte der Station gelten noch eine Stunde, danach zeigen die Entitäten die Vorhersage der laufenden Stunde. Das Regenradar überbrückt Ausfälle bis 30 Minuten mit dem letzten Bild (es reicht zwei Stunden voraus). Im Protokoll steht je Ausfall eine Warnung statt eines Fehlers je Abfrage, und eine Zeile, wenn Bright Sky wieder antwortet (#2).
 
 ## 26.12.1 (03.12.2026)
