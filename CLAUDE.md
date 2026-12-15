@@ -30,6 +30,10 @@ AwesomeVersion: `26.10.x` gilt als neuer als das alte `1.3.4`. Jede Änderung in
   ihr Warngebiet die Heimkoordinaten trifft (Option `nina_area`: `home` Standard, `radius` mit `nina_radius` km, `district`;
   Entscheidungen im Store mit `nina_filter`, bei anderer Einstellung verworfen). Fällt eine Quelle aus, bleiben ihre letzten Warnungen (keine falsche
   Entwarnung), Warn-Entitäten bleiben immer verfügbar.
+- Bright Sky weg (#2, 13./14.12.2026 neun Stunden 500/502): die Koordinatoren geben den letzten Stand zurück statt
+  `UpdateFailed` (sonst alle Entitäten `unavailable`): Wetter bis `WEATHER_MAX_AGE` (24 h), Messung nur
+  `MEASUREMENT_MAX_AGE` (1 h, dann `current` = None → Vorhersagestunde), Radar `RADAR_MAX_AGE` (30 Min.). `fetched`
+  bleibt die Zeit der letzten Antwort. Eine Log-Warnung je Ausfall.
 - `binary_sensor.<gerät>_warnung_1..5` mit denselben Attributen wie die NINA-Integration (Casora/Automationen).
 - Ereignisse `wetter_warning_new`/`wetter_warning_ended` je Warnungs-ID genau einmal, auch über Neustarts.
 - Bright-Sky-Zeitstempel = Ende der Stunde; `solar` kWh/m² der Stunde → ×1000 = W/m².

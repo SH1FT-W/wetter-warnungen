@@ -188,7 +188,8 @@ mode: queued
 
 - Die Vorhersage gilt für den nächsten DWD-Vorhersagepunkt, meist wenige Kilometer entfernt. Die Messstation kann weit weg sein; dafür gibt es die Werte aus der Nachbarschaft.
 - *Regen in* ist nur so genau wie die stündliche Vorhersage: Regen gilt ab Beginn der ersten Stunde mit mindestens 0,1 mm. Keine Luftqualität.
-- Das *Regenradar* sieht zwei Stunden weit und gilt für die Radarzelle deines Orts (1 km). *Regen in 60 Minuten* kommt aus dem Radar, *Regen in der nächsten Stunde* aus der stündlichen Vorhersage und deinem Regenmesser; die beiden können sich unterscheiden. Ist das Radar nicht erreichbar, sind nur seine Entitäten nicht verfügbar.
+- Das *Regenradar* sieht zwei Stunden weit und gilt für die Radarzelle deines Orts (1 km). *Regen in 60 Minuten* kommt aus dem Radar, *Regen in der nächsten Stunde* aus der stündlichen Vorhersage und deinem Regenmesser; die beiden können sich unterscheiden. Fällt das Radar aus, gilt das letzte Bild noch 30 Minuten weiter, danach sind nur seine Entitäten nicht verfügbar.
+- Ist Bright Sky nicht erreichbar, gilt die letzte Vorhersage bis zu 24 Stunden weiter. Die Messwerte der Station gelten noch eine Stunde, danach zeigen die Entitäten die Vorhersage der laufenden Stunde. Im Protokoll steht dazu einmal eine Warnung.
 - Lässt sich das Warngebiet einer neuen Kreis-Meldung nicht laden, wartet die Integration bis zu 5 Minuten und zeigt sie dann für den ganzen Kreis. Meldungen der höchsten Stufe (*Extreme*) erscheinen sofort.
 - Aktualisiert der DWD eine Warnung, bekommt sie oft eine neue Kennung. Das ergibt ein Ende- und ein Neu-Ereignis.
 - Liegt der Ort außerhalb der 27 Pollenregionen oder weiter als 200 km von einem UV-Ort, bleiben diese Sensoren unbekannt.

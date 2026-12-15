@@ -16,6 +16,7 @@ Worauf sich dieses Repo bei Home Assistant verlässt. Bei jeder Änderung am Cod
 | `async_at_started` feuert nach `homeassistant_started` auch bei spätem Laden sofort | `__init__.py` `async_setup_entry` | `tests/test_init.py::test_start_from_saved_state` |
 | `Store(hass, 1, key)` mit `async_delay_save`, Schlüssel frei wählbar | `coordinator.py` beide Coordinators | `tests/test_init.py::test_start_from_saved_state` |
 | `UpdateFailed(translation_domain, translation_key, translation_placeholders)` übersetzt den Fehler | `coordinator.py` `_async_update_data` | `tests/test_init.py` Ausfall-Tests |
+| `CoordinatorEntity.available` folgt `last_update_success`: jedes `UpdateFailed` macht alle Entitäten des Coordinators `unavailable`. Darum geben Wetter und Radar bei einem Ausfall den letzten Stand zurück, solange er jung genug ist | `coordinator.py` `WetterCoordinator._last_answer`, `RadarCoordinator._async_update_data` | `tests/test_outage.py` |
 | `WeatherEntityFeature.FORECAST_DAILY/HOURLY` + `async_forecast_*` liefern `weather.get_forecasts` | `weather.py` | `tests/test_init.py::test_forecasts` |
 | `WeatherEntity.native_apparent_temperature` und Forecast-Schlüssel `native_apparent_temperature` werden in `apparent_temperature` umgerechnet | `weather.py`, `model.py` `_forecast_hour` | `tests/test_init.py::test_entities`, `::test_forecasts` |
 | `BinarySensorDeviceClass.SAFETY`: An = Problem (Warnung), aus = sicher | `binary_sensor.py` | `tests/test_init.py` Warnungs-Tests |

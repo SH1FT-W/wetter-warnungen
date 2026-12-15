@@ -10,6 +10,10 @@ DOMAIN: Final = "wetter"
 # Bright Sky: freie JSON-Schnittstelle auf den Open Data des DWD (MOSMIX-Vorhersage, SYNOP-Messungen, Warnungen)
 API_URL: Final = "https://api.brightsky.dev"
 UPDATE_INTERVAL: Final = timedelta(minutes=10)
+# Bright Sky down: the last answer goes on this long (the forecast reaches days ahead), then the entities are
+# unavailable. The station measurement counts only for MEASUREMENT_MAX_AGE, then the forecast hour stands in.
+WEATHER_MAX_AGE: Final = timedelta(hours=24)
+MEASUREMENT_MAX_AGE: Final = timedelta(hours=1)
 
 # Warnungen des Bundes (NINA): DWD, Bevölkerungsschutz (MoWaS), KATWARN, BIWAPP, Hochwasser, Polizei
 NINA_URL: Final = "https://warnung.bund.de/api31"
@@ -32,6 +36,9 @@ WARNING_SLOTS: Final = 5
 
 # Rain radar (RV composite of the DWD via Bright Sky): a new picture every 5 minutes, forecast for two hours
 RADAR_INTERVAL: Final = timedelta(minutes=5)
+# Radar down: the last picture goes on this long (it reaches two hours ahead, so "rain within 60 minutes" stays
+# covered), then the radar entities are unavailable
+RADAR_MAX_AGE: Final = timedelta(minutes=30)
 # "Rain within … minutes" binary sensors
 RADAR_WITHIN: Final = (15, 30, 60)
 

@@ -54,14 +54,17 @@ from .const import (
     HEALTH_RETRIES,
     LOCAL_KEYS,
     LOCAL_MAX_AGE,
+    MEASUREMENT_MAX_AGE,
     NINA_AREA_DISTRICT,
     NINA_AREA_HOME,
     NINA_AREA_RADIUS,
     NINA_AREA_WAIT,
     RADAR_INTERVAL,
+    RADAR_MAX_AGE,
     UPDATE_INTERVAL,
     WARNING_END_GRACE,
     WARNINGS_INTERVAL,
+    WEATHER_MAX_AGE,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -108,6 +111,12 @@ def _changed(old: dict[str, Any] | None, new: dict[str, Any], ignore: str | None
     if old is None:
         return True
     return {k: v for k, v in old.items() if k != ignore} != {k: v for k, v in new.items() if k != ignore}
+
+
+def _age(data: dict[str, Any] | None, now: datetime) -> timedelta | None:
+    """Time since the last answer of the source (`fetched`); None without a stored answer."""
+    fetched = model.parse_time((data or {}).get("fetched"))
+    return None if fetched is None else now - fetched
 
 
 def place(latitude: float, longitude: float) -> str:
@@ -173,6 +182,8 @@ class WetterCoordinator(_Saving):
         self._where = place(float(entry.data[CONF_LATITUDE]), float(entry.data[CONF_LONGITUDE]))
         # zusammengeführte Werte, einmal je Aktualisierung gerechnet (alle Entitäten lesen denselben Stand)
         self._values: dict[str, Any] | None = None
+        # Bright Sky down and the last answer still shown (logged once per outage)
+        self._down = False
         # Option → Entität aus der Nachbarschaft (z. B. Netatmo-Wetterbereich)
         self.local: dict[str, str] = {
             key: str(entry.options[option]) for option, key in LOCAL_KEYS.items() if entry.options.get(option)
@@ -210,9 +221,17 @@ class WetterCoordinator(_Saving):
                 self.client.hourly(today - timedelta(days=1), today + timedelta(days=FORECAST_DAYS)),
             )
         except WetterError as err:
-            raise UpdateFailed(
-                translation_domain=DOMAIN, translation_key="update_failed", translation_placeholders={"error": str(err)}
-            ) from err
+            kept = self._last_answer(err)
+            if kept is None:
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="update_failed",
+                    translation_placeholders={"error": str(err)},
+                ) from err
+            return kept
+        if self._down:
+            self._down = False
+            _LOGGER.info("Bright Sky antwortet wieder")
         data = {
             "where": self._where,
             "current": current,
@@ -222,6 +241,26 @@ class WetterCoordinator(_Saving):
         if _changed(self.data, data, ignore="fetched"):
             # nur schreiben, wenn sich Messung oder Vorhersage geändert haben, nicht wegen des Zeitstempels allein
             self._save(data, 5)
+        return data
+
+    def _last_answer(self, err: WetterError) -> dict[str, Any] | None:
+        """Bright Sky down: the last answer goes on, as long as it is younger than WEATHER_MAX_AGE (else None).
+
+        The forecast reaches days ahead, so an outage of some hours is no reason to show nothing (issue #2). The
+        station measurement counts only for MEASUREMENT_MAX_AGE, after that the forecast of the running hour
+        stands in, as for any value the station does not measure. `fetched` stays the time of the last answer.
+        """
+        age = _age(self.data, dt_util.utcnow())
+        if age is None or age >= WEATHER_MAX_AGE:
+            return None
+        if not self._down:
+            self._down = True
+            _LOGGER.warning("Bright Sky nicht erreichbar, die letzte Vorhersage gilt weiter: %s", err)
+        if age < MEASUREMENT_MAX_AGE or self.data.get("current") is None:
+            return self.data
+        data = {**self.data, "current": None}
+        # stored too: a restart during the outage must not bring the old measurement back
+        self._save(data, 5)
         return data
 
     @callback
@@ -554,8 +593,9 @@ class WarningsCoordinator(_Saving):
 class RadarCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Rain radar of the DWD for the place (Bright Sky): 5-minute steps, measured now and forecast for two hours.
 
-    Not stored: radar data from before a restart is worthless. Never holds up the start; a failed request makes
-    only the radar entities unavailable, weather and warnings go on.
+    Not stored: radar data from before a restart is worthless. Never holds up the start. A failed request keeps
+    the last picture for RADAR_MAX_AGE (it reaches two hours ahead), then only the radar entities are unavailable;
+    weather and warnings go on.
     """
 
     config_entry: WetterConfigEntry
@@ -563,6 +603,8 @@ class RadarCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, entry: WetterConfigEntry, client: BrightSkyClient) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} Regenradar", update_interval=RADAR_INTERVAL)
         self.client = client
+        # radar down and the last picture still shown (logged once per outage)
+        self._down = False
 
     async def _async_update_data(self) -> dict[str, Any]:
         now = dt_util.utcnow()
@@ -570,9 +612,20 @@ class RadarCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # one step back, so the running 5-minute step is part of the answer
             records = await self.client.radar(now - model.RADAR_STEP)
         except WetterError as err:
-            raise UpdateFailed(
-                translation_domain=DOMAIN, translation_key="radar_failed", translation_placeholders={"error": str(err)}
-            ) from err
+            age = _age(self.data, now)
+            if age is None or age >= RADAR_MAX_AGE:
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="radar_failed",
+                    translation_placeholders={"error": str(err)},
+                ) from err
+            if not self._down:
+                self._down = True
+                _LOGGER.warning("Regenradar nicht erreichbar, das letzte Bild gilt weiter: %s", err)
+            return self.data
+        if self._down:
+            self._down = False
+            _LOGGER.info("Regenradar antwortet wieder")
         return {"steps": model.radar_steps(records), "fetched": now.isoformat(timespec="seconds")}
 
     def outlook(self) -> dict[str, Any] | None:
