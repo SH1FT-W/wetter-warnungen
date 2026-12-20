@@ -17,6 +17,7 @@ from custom_components.wetter.const import (
     CONF_LOCAL_HUMIDITY,
     CONF_LOCAL_PRECIPITATION,
     CONF_LOCAL_TEMPERATURE,
+    CONF_POLLEN_UV,
     DOMAIN,
 )
 
@@ -171,3 +172,22 @@ async def test_old_radius_entity_removed(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert reg.async_get_entity_id("number", DOMAIN, f"{entry.entry_id}_neighbourhood_radius") is None
+
+
+async def test_options_no_suggestion_after_clearing(
+    hass: HomeAssistant, brightsky: AiohttpClientMocker, entry: MockConfigEntry
+) -> None:
+    """Fields emptied on purpose stay empty: the dialog must not suggest the Netatmo area again."""
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    _netatmo(hass, {"Umgebung": _area(LAT, LON)})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    # the user empties the suggested fields (DWD only) and saves
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {CONF_POLLEN_UV: True})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert not any(key in entry.options for key in (CONF_LOCAL_TEMPERATURE, CONF_LOCAL_HUMIDITY))
+    await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    schema = {str(k): k for k in result["data_schema"].schema}
+    assert schema[CONF_LOCAL_TEMPERATURE].description is None, "saved without sensors: DWD stays"
+    assert schema[CONF_LOCAL_PRECIPITATION].description is None

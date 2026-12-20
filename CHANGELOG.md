@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Fix Nachbarschaftswerte kamen zurück:** Hatte man die vorgeschlagenen Sensoren eines Netatmo-Wetterbereichs in den Optionen geleert (nur DWD), schlug der Dialog sie beim nächsten Öffnen wieder vor. Wer dann nur eine andere Option änderte und speicherte, hatte die Netatmo-Werte unbemerkt wieder aktiv. Jetzt schlägt der Dialog den Bereich nur vor, solange die Optionen noch nie gespeichert wurden; geleerte Felder bleiben leer.
+- **Optionen:** Die eigenen Sensoren der Integration (etwa *Temperatur* von Wetter & Warnungen) stehen nicht mehr zur Wahl als Nachbarschaftswert; sie würden sich selbst als Quelle nehmen.
+- **Einrichten:** Der Dialog sagt jetzt, dass der Ort in Deutschland liegen muss und dass der Name auch der Anfang der Entitäts-IDs ist („Wetter“ ergibt `weather.wetter`).
+- README und Projektseite: „Neu in“ nennt jetzt 26.12 und das Regenradar aus 26.11.
+
 ## 26.12.2 (15.12.2026)
 
 - **Fix Wetter-Entitäten bei Ausfall von Bright Sky:** War Bright Sky nicht erreichbar (wie in der Nacht zum 14.12. über neun Stunden mit Fehler 500/502), wurden alle Wetter-Entitäten *nicht verfügbar*, obwohl die zuletzt geladene Vorhersage die Zeit abdeckte; auch Neuladen half nicht. Jetzt gilt die letzte Vorhersage bis zu 24 Stunden weiter. Die Messwerte der Station gelten noch eine Stunde, danach zeigen die Entitäten die Vorhersage der laufenden Stunde. Das Regenradar überbrückt Ausfälle bis 30 Minuten mit dem letzten Bild (es reicht zwei Stunden voraus). Im Protokoll steht je Ausfall eine Warnung statt eines Fehlers je Abfrage, und eine Zeile, wenn Bright Sky wieder antwortet (#2).

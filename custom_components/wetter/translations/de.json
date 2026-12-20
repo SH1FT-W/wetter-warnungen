@@ -3,13 +3,13 @@
     "step": {
       "user": {
         "title": "Wetter & Warnungen einrichten",
-        "description": "Vorhersage und Messwerte des Deutschen Wetterdienstes für einen Ort (über Bright Sky, ohne Konto).",
+        "description": "Vorhersage und Messwerte des Deutschen Wetterdienstes für einen Ort in Deutschland (über Bright Sky, ohne Konto).",
         "data": {
           "name": "Name",
           "location": "Ort"
         },
         "data_description": {
-          "name": "Name des Geräts, z. B. Wetterstation",
+          "name": "Name des Geräts und Anfang der Entitäts-IDs („Wetter“ ergibt weather.wetter)",
           "location": "Für diesen Punkt wird vorhergesagt; gemessen wird an der nächsten DWD-Station."
         }
       },

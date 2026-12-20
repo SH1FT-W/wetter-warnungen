@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -134,18 +135,23 @@ class WetterOptionsFlow(OptionsFlowWithReload):
             # empty sensor fields are dropped; the pollen/UV switch is kept also when off
             return self.async_create_entry(data={k: v for k, v in user_input.items() if v or isinstance(v, bool)})
         fields: dict[Any, Any] = {}
-        # Leere Felder: Sensoren eines Netatmo-Wetterbereichs in der Nähe vorschlagen
+        # Empty fields: suggest the sensors of a nearby Netatmo weather area, but only until the dialog was saved
+        # once (the pollen/UV switch is always stored then); fields emptied on purpose stay empty (DWD)
         data = self.config_entry.data
         options = self.config_entry.options
         proposal = (
             {}
-            if any(options.get(key) for key in LOCAL_CLASSES)
+            if any(options.get(key) for key in LOCAL_CLASSES) or CONF_POLLEN_UV in options
             else netatmo.suggest(self.hass, float(data[CONF_LATITUDE]), float(data[CONF_LONGITUDE]))
         )
+        # Our own sensors would feed back into themselves: not offered as neighbourhood values
+        own = sorted(e.entity_id for e in er.async_get(self.hass).entities.values() if e.platform == DOMAIN)
         for key, device_class in LOCAL_CLASSES.items():
             current = self.config_entry.options.get(key) or proposal.get(key)
             marker = vol.Optional(key, description={"suggested_value": current} if current else None)
-            fields[marker] = EntitySelector(EntitySelectorConfig(domain="sensor", device_class=device_class))
+            fields[marker] = EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class=device_class, exclude_entities=own)
+            )
         fields[vol.Optional(CONF_POLLEN_UV, default=bool(options.get(CONF_POLLEN_UV, True)))] = BooleanSelector()
         # Which NINA district messages count; the radius is only used with "radius"
         fields[vol.Required(CONF_NINA_AREA, default=options.get(CONF_NINA_AREA, NINA_AREA_HOME))] = SelectSelector(

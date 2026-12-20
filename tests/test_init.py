@@ -456,6 +456,11 @@ async def test_options_flow(hass: HomeAssistant, brightsky: AiohttpClientMocker,
     assert hass.states.get("sensor.wetter_temperatur").state == "15.0", "nach dem Neuladen aktiv"
     again = await hass.config_entries.options.async_init(entry.entry_id)
     assert again["type"] is FlowResultType.FORM
+    # our own sensors must not be offered as neighbourhood values (they would feed back into themselves)
+    schema = {str(k): v for k, v in again["data_schema"].schema.items()}
+    excluded = schema[CONF_LOCAL_TEMPERATURE].config["exclude_entities"]
+    assert "sensor.wetter_temperatur" in excluded and "weather.wetter" in excluded
+    assert "sensor.umgebung_temperatur" not in excluded
 
 
 async def test_diagnostics_hide_location(

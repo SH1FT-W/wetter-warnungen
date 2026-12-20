@@ -36,7 +36,7 @@ Das Wetter an deinem Zuhause in Home Assistant: die **Vorhersage des Deutschen W
 
 Ist eine Quelle nicht erreichbar, bleiben ihre letzten Warnungen stehen: **keine falsche Entwarnung**. Abgelaufene Warnungen verschwinden trotzdem pünktlich.
 
-**Neu in 26.11:** Pollenflug und UV-Index, *Regen in X Minuten* und Ereignisse je Warnung; Warnungen der höchsten Stufe erscheinen sofort. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+**Neu in 26.12:** Fällt Bright Sky aus, gilt die letzte Vorhersage bis zu 24 Stunden weiter, statt dass alle Entitäten *nicht verfügbar* werden. **Seit 26.11:** Regenradar mit *Regen in 15, 30 und 60 Minuten*, Pollenflug und UV-Index, *Regen in X Minuten* und Ereignisse je Warnung. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 
 <a id="loslegen"></a><a id="installation"></a><a id="einrichtung"></a>
 ## Loslegen
@@ -47,7 +47,7 @@ Du brauchst Home Assistant 2026.9 oder neuer und einen Ort in Deutschland.
 
 1. **Installieren.** Unter **Einstellungen > Marketplace** (vor Home Assistant 2026.11 heißt er HACS) nach **Wetter & Warnungen** suchen, herunterladen und Home Assistant neu starten.
 2. **Integration hinzufügen.** **Einstellungen > Geräte & Dienste > Integration hinzufügen > Wetter & Warnungen.** Der **Name** gibt den Entitäten ihren Namen („Wetter“ ergibt `weather.wetter`), der **Ort** ist mit dem Zuhause vorbelegt. Die Integration fragt einmal bei Bright Sky nach, ob es dort Daten gibt. Jeder Ort lässt sich nur einmal einrichten.
-3. **Werte aus der Nachbarschaft (optional).** Unter **Konfigurieren** nimmt jedes Feld einen vorhandenen Sensor, egal von welchem Hersteller (Ecowitt, Davis, Shelly, Netatmo und andere). Leer bedeutet DWD-Station. Andere Einheiten (m/s, mph, kPa, inHg, °F, Zoll) rechnet die Integration selbst um. Gut geeignet sind Temperatur, Luftfeuchte und Niederschlag der letzten Stunde; Luftdruck nur, wenn er auf Meereshöhe umgerechnet ist, Wind nur von frei stehenden Windmessern. Einen Netatmo-Wetterbereich trägt die Integration selbst ein; andere Sensoren schlägt sie nicht vor, weil sie nicht weiß, ob ein Thermometer draußen hängt.
+3. **Werte aus der Nachbarschaft (optional).** Unter **Konfigurieren** nimmt jedes Feld einen vorhandenen Sensor, egal von welchem Hersteller (Ecowitt, Davis, Shelly, Netatmo und andere). Leer bedeutet DWD-Station. Andere Einheiten (m/s, mph, kPa, inHg, °F, Zoll) rechnet die Integration selbst um. Gut geeignet sind Temperatur, Luftfeuchte und Niederschlag der letzten Stunde; Luftdruck nur, wenn er auf Meereshöhe umgerechnet ist, Wind nur von frei stehenden Windmessern. Einen Netatmo-Wetterbereich trägt die Integration selbst ein; andere Sensoren schlägt sie nicht vor, weil sie nicht weiß, ob ein Thermometer draußen hängt. Leerst du die Felder und speicherst, bleibt es beim DWD.
 4. **Pollenflug und UV-Index** sind an. Der Schalter in den Optionen entfernt sie, dann fragt die Integration den DWD-Server dafür nicht mehr.
 5. **NINA-Meldungen des Kreises (optional).** NINA meldet Bevölkerungsschutz, Polizei und Hochwasser für den ganzen Kreis. In den Optionen legst du fest, welche davon zählen: **Nur wenn das Warngebiet den Ort trifft** (Standard, gut 1 km Rand), **Im Umkreis um den Ort** (Meldungen, deren Warngebiet höchstens so viele Kilometer entfernt liegt, wie unter **Umkreis** steht, 1 bis 100 km) oder **Ganzer Kreis** (alles, was NINA für den Kreis meldet, wie in der NINA-App).
 

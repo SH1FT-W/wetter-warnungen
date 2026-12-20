@@ -3,13 +3,13 @@
     "step": {
       "user": {
         "title": "Set up Wetter & Warnungen",
-        "description": "Forecast and observations of the German weather service for a location (via Bright Sky, no account).",
+        "description": "Forecast and observations of the German weather service for a location in Germany (via Bright Sky, no account).",
         "data": {
           "name": "Name",
           "location": "Location"
         },
         "data_description": {
-          "name": "Device name, e.g. Weather station",
+          "name": "Device name, also the start of the entity IDs (\"Wetter\" gives weather.wetter)",
           "location": "Forecast for this point; observations from the nearest DWD station."
         }
       },
