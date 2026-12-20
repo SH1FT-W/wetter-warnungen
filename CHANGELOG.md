@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 26.12.5 (20.12.2026)
+
 - **UV-Index in der Tagesvorhersage:** Die tägliche Vorhersage der Wetter-Entität (`weather.get_forecasts`, Wetterkarten) trägt für heute, morgen und übermorgen den UV-Index des DWD (`uv_index`), vom selben Ort wie der Sensor *UV-Index* (nächster der 38 DWD-Orte ohne Bergstationen, höchstens 200 km entfernt). Gibt es für einen Tag keinen Wert, etwa ab dem vierten Tag, ohne UV-Ort in der Nähe oder bei abgeschaltetem Pollenflug und UV-Index, fehlt das Feld, statt einen falschen Wert zu zeigen. Um Mitternacht rückt der Wert mit den Sensoren auf den nächsten Tag, Karten bekommen ihn dann sofort. Einen aktuellen UV-Wert zeigt die Wetter-Entität weiterhin nicht, der DWD sagt nur Tageswerte voraus.
 - Optionen: Der Text zu *Pollenflug und UV-Index* sagt jetzt, dass Aus auch den UV-Index der Tagesvorhersage entfernt. README: Beispiel-Ansage mit UV-Index.
 
