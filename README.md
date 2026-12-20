@@ -36,7 +36,7 @@ Das Wetter an deinem Zuhause in Home Assistant: die **Vorhersage des Deutschen W
 
 Ist eine Quelle nicht erreichbar, bleiben ihre letzten Warnungen stehen: **keine falsche Entwarnung**. Abgelaufene Warnungen verschwinden trotzdem pünktlich.
 
-**Neu in 26.12:** Fällt Bright Sky aus, gilt die letzte Vorhersage bis zu 24 Stunden weiter, statt dass alle Entitäten *nicht verfügbar* werden. **Seit 26.11:** Regenradar mit *Regen in 15, 30 und 60 Minuten*, Pollenflug und UV-Index, *Regen in X Minuten* und Ereignisse je Warnung. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+**Neu in 26.12:** UV-Index in der Tagesvorhersage. Fällt Bright Sky aus, gilt die letzte Vorhersage bis zu 24 Stunden weiter, statt dass alle Entitäten *nicht verfügbar* werden. **Seit 26.11:** Regenradar mit *Regen in 15, 30 und 60 Minuten*, Pollenflug und UV-Index, *Regen in X Minuten* und Ereignisse je Warnung. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 
 <a id="loslegen"></a><a id="installation"></a><a id="einrichtung"></a>
 ## Loslegen
@@ -68,7 +68,7 @@ Alle gehören zu einem Dienst-Gerät je Ort. Die IDs gelten für den Namen **Wet
 
 | Entität | Zeigt |
 |:--|:--|
-| `weather.wetter` | Aktuelles Wetter, Vorhersage über `weather.get_forecasts` |
+| `weather.wetter` | Aktuelles Wetter, Vorhersage über `weather.get_forecasts`. Die Tagesvorhersage trägt für heute bis übermorgen den UV-Index des DWD (`uv_index`, wie der Sensor *UV-Index*) |
 | `sensor.wetter_temperatur` und weitere | Temperatur, gefühlte Temperatur, Luftfeuchte, Taupunkt, Druck, Wind, Böen, Windrichtung, Niederschlag, Sichtweite, Bewölkung, Wetterzustand. Attribut `source`: DWD oder dein Sensor |
 | Regenwahrscheinlichkeit, Regenwahrscheinlichkeit heute | % für die laufende Stunde und für heute, unter 5 % gilt 0 % |
 | Sonneneinstrahlung | W/m², Vorhersage der laufenden Stunde |
@@ -133,7 +133,7 @@ actions:
 </details>
 
 <details>
-<summary>Höchstwert und Regenrisiko heute als Ansage</summary>
+<summary>Höchstwert, Regenrisiko und UV-Index heute als Ansage</summary>
 
 ```yaml
 - action: weather.get_forecasts
@@ -147,6 +147,9 @@ actions:
     message: >-
       Heute bis {{ vorhersage['weather.wetter'].forecast[0].temperature | round }} Grad,
       Regenrisiko {{ vorhersage['weather.wetter'].forecast[0].precipitation_probability }} Prozent.
+      {% if vorhersage['weather.wetter'].forecast[0].uv_index is defined %}
+      UV-Index {{ vorhersage['weather.wetter'].forecast[0].uv_index }}.
+      {% endif %}
 ```
 
 </details>
@@ -192,7 +195,7 @@ mode: queued
 - Ist Bright Sky nicht erreichbar, gilt die letzte Vorhersage bis zu 24 Stunden weiter. Die Messwerte der Station gelten noch eine Stunde, danach zeigen die Entitäten die Vorhersage der laufenden Stunde. Im Protokoll steht dazu einmal eine Warnung.
 - Lässt sich das Warngebiet einer neuen Kreis-Meldung nicht laden, wartet die Integration bis zu 5 Minuten und zeigt sie dann für den ganzen Kreis. Meldungen der höchsten Stufe (*Extreme*) erscheinen sofort.
 - Aktualisiert der DWD eine Warnung, bekommt sie oft eine neue Kennung. Das ergibt ein Ende- und ein Neu-Ereignis.
-- Liegt der Ort außerhalb der 27 Pollenregionen oder weiter als 200 km von einem UV-Ort, bleiben diese Sensoren unbekannt.
+- Liegt der Ort außerhalb der 27 Pollenregionen oder weiter als 200 km von einem UV-Ort, bleiben diese Sensoren unbekannt; die Tagesvorhersage hat dann keinen UV-Index. Ab dem vierten Tag gibt es nie einen, der DWD sagt den UV-Index nur bis übermorgen vorher.
 
 <a id="fehlersuche"></a>
 <details>

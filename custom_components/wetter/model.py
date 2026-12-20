@@ -214,8 +214,13 @@ def _day_condition(day: list[tuple[datetime, dict[str, Any]]]) -> str | None:
     return condition(icons[0][0]) if icons else None
 
 
-def daily_forecast(hourly: list[dict[str, Any]], now: datetime, tz: tzinfo, days: int) -> list[dict[str, Any]]:
-    """Tägliche Vorhersage ab heute (Ortszeit): Höchst-/Tiefstwert, Regensumme, höchste Wahrscheinlichkeit."""
+def daily_forecast(
+    hourly: list[dict[str, Any]], now: datetime, tz: tzinfo, days: int, uv: dict[str, int] | None = None
+) -> list[dict[str, Any]]:
+    """Tägliche Vorhersage ab heute (Ortszeit): Höchst-/Tiefstwert, Regensumme, höchste Wahrscheinlichkeit.
+
+    `uv`: daily UV index of the DWD by ISO date (German calendar day); a day without a value gets no `uv_index`.
+    """
     by_day: dict[str, list[tuple[datetime, dict[str, Any]]]] = {}
     today = now.astimezone(tz).date()
     for hour in hourly:
@@ -253,6 +258,8 @@ def daily_forecast(hourly: list[dict[str, Any]], now: datetime, tz: tzinfo, days
                 "cloud_coverage": round(sum(clouds) / len(clouds)) if clouds else None,
             }
         )
+        if uv and (index := uv.get(key)) is not None:
+            out[-1]["uv_index"] = index
     return out
 
 

@@ -131,6 +131,14 @@ def test_daily_forecast() -> None:
     assert all(f["condition"] in model.ALL_CONDITIONS for f in fc)
 
 
+def test_daily_forecast_uv_index_only_for_known_days() -> None:
+    """UV index of the DWD per calendar day; days without a value (and no UV at all) carry no `uv_index`."""
+    fc = model.daily_forecast(HOURLY, NOW, BERLIN, 4, {"2026-10-15": 3, "2026-10-16": 2, "2026-10-20": 9})
+    assert [f.get("uv_index") for f in fc] == [3, 2, None, None]
+    assert "uv_index" not in fc[2], "kein Wert statt None"
+    assert all("uv_index" not in f for f in model.daily_forecast(HOURLY, NOW, BERLIN, 4))
+
+
 def test_day_condition_rain_beats_clouds() -> None:
     def hour(h: int, icon: str, cond: str, rain: float) -> dict[str, object]:
         return {"timestamp": f"2026-10-16T{h:02d}:00:00+00:00", "icon": icon, "condition": cond, "precipitation": rain}

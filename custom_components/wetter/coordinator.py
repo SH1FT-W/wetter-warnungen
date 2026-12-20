@@ -752,3 +752,12 @@ class HealthCoordinator(_Saving):
         """UV index for today, tomorrow, day after tomorrow (German calendar days, like the DWD files)."""
         uv = (self.data or {}).get("uv") or {}
         return health.by_day(uv.get("values") or [], uv.get("issued"), dt_util.now(health.DWD_TZ).date())
+
+    def uv_by_date(self) -> dict[str, int]:
+        """UV index by ISO date (German calendar day) for the daily forecast; days without a value are left out."""
+        today = dt_util.now(health.DWD_TZ).date()
+        return {
+            (today + timedelta(days=offset)).isoformat(): value
+            for offset, value in enumerate(self.uv())
+            if isinstance(value, int)
+        }

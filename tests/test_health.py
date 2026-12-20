@@ -310,6 +310,47 @@ async def test_moved_location_looks_up_again(
     assert hass.states.get(HAZEL).attributes["region"] == "Brandenburg und Berlin"
 
 
+async def _daily(hass: HomeAssistant) -> list[dict[str, Any]]:
+    resp = await hass.services.async_call(
+        "weather",
+        "get_forecasts",
+        {"entity_id": "weather.wetter", "type": "daily"},
+        blocking=True,
+        return_response=True,
+    )
+    return resp["weather.wetter"]["forecast"]  # type: ignore[index,no-any-return]
+
+
+async def test_daily_forecast_uv_index(
+    hass: HomeAssistant, brightsky: AiohttpClientMocker, entry: MockConfigEntry, freezer: Any
+) -> None:
+    """Daily forecast: UV index of the nearest DWD place for today to the day after tomorrow, shifted at midnight."""
+    await _setup(hass, entry)
+    assert [d.get("uv_index") for d in await _daily(hass)][:4] == [3, 2, 1, None]
+    pushed: list[Any] = []
+    weather = hass.data["weather"].get_entity("weather.wetter")
+    unsub = weather.async_subscribe_forecast("daily", pushed.append)
+    # 16.10. 00:00:05 in Berlin: yesterday's "tomorrow" is today, the subscribers get the shifted UV index
+    freezer.move_to("2026-10-15 22:00:05+00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert pushed and [d.get("uv_index") for d in pushed[-1]][:3] == [2, 1, None]
+    count = len(pushed)
+    assert entry.runtime_data.health is not None
+    entry.runtime_data.health.async_update_listeners()
+    await hass.async_block_till_done()
+    assert len(pushed) == count, "same UV index: no push on the hourly refresh"
+    unsub()
+
+
+async def test_daily_forecast_without_uv_place(hass: HomeAssistant, brightsky: AiohttpClientMocker) -> None:
+    """No DWD place within 200 km (or pollen and UV off): the daily forecast has no UV index, not a wrong one."""
+    far = MockConfigEntry(domain=DOMAIN, title="Wetter", data={CONF_LATITUDE: 40.0, CONF_LONGITUDE: 0.0})
+    far.add_to_hass(hass)
+    await _setup(hass, far)
+    assert all("uv_index" not in d for d in await _daily(hass))
+
+
 async def test_switched_off(hass: HomeAssistant, brightsky: AiohttpClientMocker, entry: MockConfigEntry) -> None:
     """Abgeschaltet: keine Abfragen, keine Entitäten, alte Registry-Einträge weg."""
     await _setup(hass, entry)
@@ -335,6 +376,7 @@ async def test_off_from_the_start(hass: HomeAssistant, brightsky: AiohttpClientM
     await _setup(hass, entry)
     assert _calls(brightsky, POLLEN_URL) == 0 and _calls(brightsky, UV_URL) == 0
     assert hass.states.get(UV_TODAY) is None
+    assert all("uv_index" not in d for d in await _daily(hass)), "UV off: no UV index in the forecast"
 
 
 async def test_remove_deletes_store(

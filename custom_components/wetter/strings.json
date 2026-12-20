@@ -55,7 +55,7 @@
           "local_pressure": "Only with sea-level pressure (like DWD); Netatmo areas do not provide it reliably.",
           "local_wind_speed": "Only with a freely exposed anemometer; sheltered stations read far too low.",
           "local_wind_gust": "Like wind speed, for gusts.",
-          "pollen_uv": "Pollen count and UV index of the DWD (updated once a day). Off removes the entities.",
+          "pollen_uv": "Pollen count and UV index of the DWD (updated once a day). Off removes the entities and the UV index of the daily forecast.",
           "nina_area": "Civil protection, police and flood messages (not DWD) come for the whole district. Choose which of them count.",
           "nina_radius": "Only with \"Within a radius\": messages whose warning area lies at most this far from the location."
         }
