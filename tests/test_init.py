@@ -235,6 +235,38 @@ async def test_local_values_converted_to_native_units(
         assert values[key] == expected and values["local_sources"][key] == "sensor.nebenan"
 
 
+async def test_sensor_of_a_wetter_entry_is_never_a_neighbourhood_value(
+    hass: HomeAssistant, brightsky: AiohttpClientMocker, entry: MockConfigEntry
+) -> None:
+    """A sensor of this integration (own entry or another place) saved as neighbourhood value is ignored.
+
+    The options dialog hides them since 26.12.3, but options saved before (or by hand) still name them. Two
+    entries reading each other's temperature would feed back and forth; the own one would read itself.
+    """
+    await _setup(hass, entry)
+    other = MockConfigEntry(
+        domain=DOMAIN,
+        title="Zweitwohnung",
+        unique_id="50.000,8.000",
+        data={CONF_LATITUDE: 50.0, CONF_LONGITUDE: 8.0},
+        options={
+            CONF_LOCAL_TEMPERATURE: "sensor.wetter_temperatur",
+            CONF_LOCAL_HUMIDITY: "sensor.wetter_relative_luftfeuchtigkeit",
+            CONF_LOCAL_WIND_SPEED: "sensor.nebenan_wind",
+        },
+    )
+    hass.states.async_set("sensor.nebenan_wind", "12")
+    other.add_to_hass(hass)
+    with patch("custom_components.wetter.coordinator._LOGGER") as log:
+        await _setup(hass, other)
+    weather = other.runtime_data.weather
+    assert weather.local == {"wind_speed": "sensor.nebenan_wind"}, "only the foreign sensor stays"
+    assert weather.values()["local_sources"] == {"wind_speed": "sensor.nebenan_wind"}
+    assert hass.states.get("sensor.zweitwohnung_quelle").state == "local", "the ignored ones do not count"
+    assert log.warning.call_count == 1, "one line in the log, naming the ignored sensors"
+    assert "sensor.wetter_temperatur" in str(log.warning.call_args)
+
+
 async def test_local_rain_stops_station_rain(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """Station meldet Regen, vor Ort ist es trocken → bewölkt."""
     aioclient_mock.get(f"{API_URL}/current_weather", json={"weather": {**CURRENT, "icon": "rain"}})

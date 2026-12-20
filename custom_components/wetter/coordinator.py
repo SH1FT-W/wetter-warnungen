@@ -24,6 +24,7 @@ from homeassistant.const import (
     UnitOfVolumetricFlux,
 )
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.storage import Store
@@ -188,6 +189,21 @@ class WetterCoordinator(_Saving):
         self.local: dict[str, str] = {
             key: str(entry.options[option]) for option, key in LOCAL_KEYS.items() if entry.options.get(option)
         }
+        # Sensors of this integration (own entry or another place) are never neighbourhood values: the own one
+        # would read itself, two entries reading each other would feed back. The options dialog hides them since
+        # 26.12.3; options saved before still name them, so they are skipped here (the stored options stay)
+        registry = er.async_get(hass)
+        ours = {
+            key: entity_id
+            for key, entity_id in self.local.items()
+            if (reg := registry.async_get(entity_id)) is not None and reg.platform == DOMAIN
+        }
+        if ours:
+            _LOGGER.warning(
+                "Nachbarschaftswerte von Wetter & Warnungen selbst werden übergangen, es gilt der DWD-Wert: %s",
+                ", ".join(sorted(ours.values())),
+            )
+            self.local = {key: entity_id for key, entity_id in self.local.items() if key not in ours}
 
     async def async_restore(self) -> bool:
         """Gespeicherten Stand laden; True, wenn es einen gibt (dann startet die Integration ohne Warten)."""

@@ -60,4 +60,5 @@ AwesomeVersion: `26.10.x` gilt als neuer als das alte `1.3.4`. Jede Änderung in
 - README-Bilder aus `docs/readme-images.json` mit `theme/v2/readme-images/render.mjs <repo>` aus sh1ft-w.github.io:
   Titel-Banner `docs/images/readme-title-{light,dark}.webp` (2560 × 880) plus `readme-title-social.png` (1280 × 640) für die
   GitHub-Vorschau, aus `title.name`, `title.line` und drei `title.lanes`. README- und Seitenaufbau nach
-  `repo-vorlagen/readme-muster.md` (Design v2: Hero mit den drei Bahnen, kein Titelbild im Hero). Die Projektseite `docs/index.html` ist nur deutsch, die Versionszeile liest die manifest.json.
+  `repo-vorlagen/readme-muster.md` (Design v2: Hero mit den drei Bahnen, kein Titelbild im Hero). Die Projektseite `docs/index.html` ist nur deutsch, die Versionszeile liest die manifest.json; ihr fester Text
+  (`hl-version`, Fallback ohne JavaScript/Netz) wird im Release-Commit mit der manifest.json gesetzt (`tests/test_docs.py` prüft es).

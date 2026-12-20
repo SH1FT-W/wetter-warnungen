@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Nachbarschaftswerte ohne Rückkopplung:** Ein Sensor von Wetter & Warnungen selbst gilt jetzt auch dann nicht als Nachbarschaftswert, wenn er noch aus älteren Optionen eingetragen ist, ob vom selben Eintrag oder von einem anderen Ort. Bisher blendete nur der Optionsdialog sie aus (26.12.3); zwei Einträge, die gegenseitig ihre Temperatur lasen, nahmen statt eines Messwerts jeweils den Wert des anderen. Für diese Felder gilt der DWD-Wert, im Protokoll steht einmal beim Laden eine Warnung mit den übergangenen Sensoren. Die Optionen selbst bleiben unverändert.
+- Projektseite: Die feste Versionszeile (bevor die Seite die aktuelle Version lädt) stand noch auf 26.11.3; sie wird jetzt bei jedem Release mitgezogen, ein Test prüft das.
+
 ## 26.12.3 (20.12.2026)
 
 - **Fix Nachbarschaftswerte kamen zurück:** Hatte man die vorgeschlagenen Sensoren eines Netatmo-Wetterbereichs in den Optionen geleert (nur DWD), schlug der Dialog sie beim nächsten Öffnen wieder vor. Wer dann nur eine andere Option änderte und speicherte, hatte die Netatmo-Werte unbemerkt wieder aktiv. Jetzt schlägt der Dialog den Bereich nur vor, solange die Optionen noch nie gespeichert wurden; geleerte Felder bleiben leer.
