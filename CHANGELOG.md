@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 26.12.3 (20.12.2026)
+
 - **Fix Nachbarschaftswerte kamen zurück:** Hatte man die vorgeschlagenen Sensoren eines Netatmo-Wetterbereichs in den Optionen geleert (nur DWD), schlug der Dialog sie beim nächsten Öffnen wieder vor. Wer dann nur eine andere Option änderte und speicherte, hatte die Netatmo-Werte unbemerkt wieder aktiv. Jetzt schlägt der Dialog den Bereich nur vor, solange die Optionen noch nie gespeichert wurden; geleerte Felder bleiben leer.
 - **Optionen:** Die eigenen Sensoren der Integration (etwa *Temperatur* von Wetter & Warnungen) stehen nicht mehr zur Wahl als Nachbarschaftswert; sie würden sich selbst als Quelle nehmen.
 - **Einrichten:** Der Dialog sagt jetzt, dass der Ort in Deutschland liegen muss und dass der Name auch der Anfang der Entitäts-IDs ist („Wetter“ ergibt `weather.wetter`).
