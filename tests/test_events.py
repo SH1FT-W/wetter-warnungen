@@ -73,6 +73,8 @@ async def test_new_and_ended_exactly_once(
     assert mowas["id"] == MOWAS_ID and mowas["severity"] == "Minor"
     assert mowas["area"] == "Nord und Süd - Gde. Musterstadt", "Gebiet aus der Meldung selbst"
     assert mowas["entry_id"] == entry.entry_id
+    assert {e.data["place"] for e in new} == {"Wetter"}, "name of the entry, to tell several places apart"
+    assert {e.data["active"] for e in new} == {3}
     assert new[0].data["area"] == "Gemeinde Musterstadt" and new[0].data["headline"] == "Amtliche WARNUNG vor STURMBÖEN"
     assert ended == []
 
@@ -86,6 +88,7 @@ async def test_new_and_ended_exactly_once(
     assert len(new) == 3
     assert len(ended) == 1 and ended[0].data["id"] == MINOR["alert_id"]
     assert ended[0].data["headline"] == "Amtliche WARNUNG vor WINDBÖEN", "Daten wie beim Erscheinen"
+    assert ended[0].data["active"] == 2, "other warnings go on: no all-clear yet"
 
     await _tick(hass, freezer)
     assert len(new) == 3 and len(ended) == 1

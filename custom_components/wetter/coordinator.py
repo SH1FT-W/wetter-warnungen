@@ -557,6 +557,9 @@ class WarningsCoordinator(_Saving):
             self._gone.setdefault(wid, now)
         self._hits = {k: v for k, v in self._hits.items() if k in ids or now - self._gone[k] < WARNING_END_GRACE}
         self._gone = {k: v for k, v in self._gone.items() if k in self._hits}
+        # `place`: name of the entry, to tell several places apart. `active`: warnings valid now; an ended warning
+        # is an all-clear only at 0 (an updated DWD warning ends under its old id and goes on under a new one)
+        extra = {"place": self.config_entry.title, "active": len(self.warnings)}
         self._unknown_since = {k: v for k, v in self._unknown_since.items() if k in ids}
         out = []
         for item in items:
