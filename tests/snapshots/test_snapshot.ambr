@@ -554,6 +554,73 @@
     'state': 'off',
   })
 # ---
+# name: test_entities[calendar][calendar.wetter_warnzeiten-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'device_class': None,
+    'disabled_by': None,
+    'domain': 'calendar',
+    'entity_category': None,
+    'entity_id': 'calendar.wetter_warnzeiten',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Warnzeiten',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Warnzeiten',
+    'platform': 'wetter',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'warning_times',
+    'unique_id': '01TESTENTRY0000000000000000_warning_times',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[calendar][calendar.wetter_warnzeiten-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <CalendarEntityStateAttribute.ALL_DAY: 'all_day'>: False,
+      <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Deutscher Wetterdienst, Warnsystem des Bundes (NINA)',
+      <CalendarEntityStateAttribute.DESCRIPTION: 'description'>: '''
+        UPDATE zur Pressemitteilung vom 01.09.2026
+        
+        04.09.2026 | Bakteriologische Beeinträchtigung des Trinkwassers
+        In den Ortsteilen Nord und Süd der Gemeinde Musterstadt wurde bei Routinekontrollen eine mikrobiologische
+        Verunreinigung festgestellt. Eine Schutzchlorung wurde angeordnet.
+        
+        Für Rückfragen: 00000 000000
+        
+        Informieren Sie sich, zum Beispiel im Radio.
+        - Infolge der Schutzchlorung kann das Trinkwasser leicht nach Chlor riechen.
+        - Babynahrung bis zum Ende der Schutzchlorung mit abgepacktem Wasser zubereiten.
+      ''',
+      <CalendarEntityStateAttribute.END_TIME: 'end_time'>: '2026-10-17 00:00:00',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Wetter Warnzeiten',
+      <CalendarEntityStateAttribute.LOCATION: 'location'>: 'Nord und Süd - Gde. Musterstadt',
+      <CalendarEntityStateAttribute.MESSAGE: 'message'>: '1. AKTUALISIERUNG: Bakteriologische Beeinträchtigung des Trinkwassers - Chlorung - Nord und Süd - Gde. Musterstadt',
+      <CalendarEntityStateAttribute.START_TIME: 'start_time'>: '2026-09-04 13:05:28',
+    }),
+    'context': <ANY>,
+    'entity_id': 'calendar.wetter_warnzeiten',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
 # name: test_entities[sensor][sensor.wetter_bewolkungsgrad-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([

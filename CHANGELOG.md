@@ -2,7 +2,9 @@
 
 ## Unreleased
 
+- **Neu: Kalender *Warnzeiten*.** Jede gültige Warnung steht mit Beginn und Ende im Kalender (`calendar.wetter_warnzeiten`). *Warnung 1* bis *5* gehen weiterhin an, sobald eine Warnung herauskommt, auch wenn sie erst in der Nacht beginnt; der Kalender ist nur an, solange eine Warnung wirklich gilt. Der Auslöser *Kalender* startet damit eine Automation zum Beginn oder Ende einer Warnung.
 - **Einrichten und Ort ändern:** Der Dialog unterscheidet jetzt, ob es für den Ort keine Vorhersage gibt oder ob der Wetterdienst gerade nicht antwortet. Nach einem Fehler bleiben Name und Ort stehen. Liegt der Ort außerhalb Deutschlands, sagt der Dialog vorher, dass dort nie Warnungen kommen.
+- README: Die Nachricht je Warnung nennt Beginn und Ende, dazu eine Karte mit allen Warnungen und ein Beispiel für den Beginn einer Warnung.
 
 ## 26.12.6 (22.12.2026)
 

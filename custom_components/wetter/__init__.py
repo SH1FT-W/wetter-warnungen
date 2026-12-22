@@ -21,7 +21,7 @@ from .coordinator import (
     WetterData,
 )
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.WEATHER]
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR, Platform.WEATHER]
 # Up to 26.11.2: slider that wrote the Netatmo weather area (removed, hacs/default#13248)
 OLD_RADIUS = "neighbourhood_radius"
 

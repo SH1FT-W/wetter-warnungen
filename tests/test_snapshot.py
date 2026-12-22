@@ -53,7 +53,7 @@ async def loaded(hass: HomeAssistant, brightsky: AiohttpClientMocker) -> MockCon
     return entry
 
 
-@pytest.mark.parametrize("platform", [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.WEATHER])
+@pytest.mark.parametrize("platform", [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR, Platform.WEATHER])
 async def test_entities(
     hass: HomeAssistant,
     loaded: MockConfigEntry,

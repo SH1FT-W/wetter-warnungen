@@ -77,6 +77,11 @@
     }
   },
   "entity": {
+    "calendar": {
+      "warning_times": {
+        "name": "Warning times"
+      }
+    },
     "sensor": {
       "temperature": {
         "name": "Temperature",

@@ -140,6 +140,11 @@
           "on": "mdi:umbrella"
         }
       }
+    },
+    "calendar": {
+      "warning_times": {
+        "default": "mdi:calendar-alert"
+      }
     }
   }
 }

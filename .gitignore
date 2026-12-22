@@ -6,3 +6,5 @@ __pycache__/
 .mypy_cache/
 .DS_Store
 .coverage
+# Sample blueprints Home Assistant copies when a test sets up automations
+tests/testing_config/

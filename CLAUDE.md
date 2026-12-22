@@ -36,6 +36,7 @@ AwesomeVersion: `26.10.x` gilt als neuer als das alte `1.3.4`. Jede Änderung in
   bleibt die Zeit der letzten Antwort. Eine Log-Warnung je Ausfall.
 - *Warnquelle gestört* erst nach 10 Min. ohne Antwort (`WARNING_SOURCE_DOWN`), Stand unter `down` im Store. Der
   Warn-Koordinator wirft kein `UpdateFailed`: wiederholte Fehler meldet HA den Entitäten nicht, `down` ginge nie an.
+- Künftige Warnungen sind sofort „an“ (entschieden 22.12.2026); ob eine gerade gilt, zeigt der Kalender `warning_times`.
 - `binary_sensor.<gerät>_warnung_1..5` mit denselben Attributen wie die NINA-Integration (Casora/Automationen).
 - Ereignisse `wetter_warning_new`/`wetter_warning_ended` je Warnungs-ID genau einmal, auch über Neustarts.
 - Bright-Sky-Zeitstempel = Ende der Stunde; `solar` kWh/m² der Stunde → ×1000 = W/m².

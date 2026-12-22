@@ -36,7 +36,7 @@ Das Wetter an deinem Zuhause in Home Assistant: die **Vorhersage des Deutschen W
 
 Ist eine Quelle nicht erreichbar, bleiben ihre letzten Warnungen stehen: **keine falsche Entwarnung**. Abgelaufene Warnungen verschwinden trotzdem pünktlich. Dauert der Ausfall länger als 10 Minuten, meldet ihn der Sensor *Warnquelle gestört*.
 
-**Neu in 26.12:** UV-Index in der Tagesvorhersage. Fällt Bright Sky aus, gilt die letzte Vorhersage bis zu 24 Stunden weiter, statt dass alle Entitäten *nicht verfügbar* werden. **Seit 26.11:** Regenradar mit *Regen in 15, 30 und 60 Minuten*, Pollenflug und UV-Index, *Regen in X Minuten* und Ereignisse je Warnung. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+**Neu in 26.12:** Kalender *Warnzeiten* mit Beginn und Ende jeder Warnung. UV-Index in der Tagesvorhersage. Fällt Bright Sky aus, gilt die letzte Vorhersage bis zu 24 Stunden weiter, statt dass alle Entitäten *nicht verfügbar* werden. **Seit 26.11:** Regenradar mit *Regen in 15, 30 und 60 Minuten*, Pollenflug und UV-Index, *Regen in X Minuten* und Ereignisse je Warnung. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 
 <a id="loslegen"></a><a id="installation"></a><a id="einrichtung"></a>
 ## Loslegen
@@ -73,7 +73,8 @@ Alle gehören zu einem Dienst-Gerät je Ort. Die IDs gelten für den Namen **Wet
 | Regenwahrscheinlichkeit, Regenwahrscheinlichkeit heute | % für die laufende Stunde und für heute, unter 5 % gilt 0 % |
 | Sonneneinstrahlung | W/m², Vorhersage der laufenden Stunde |
 | `sensor.wetter_warnungen` | Anzahl der gültigen Warnungen. Attribute `area`, `highest_severity`, `warnings` (die schlimmste zuerst), `stale` (Quellen, die zuletzt nicht erreichbar waren) |
-| Warnung 1 bis 5 | An = Warnung auf diesem Platz, nach Schwere sortiert. Dieselben Attribute wie die NINA-Integration bis Home Assistant 2026.10 |
+| Warnung 1 bis 5 | An = Warnung auf diesem Platz, nach Schwere sortiert, auch wenn sie erst später beginnt (Attribute `start`, `expires`). Dieselben Attribute wie die NINA-Integration bis Home Assistant 2026.10 |
+| `calendar.wetter_warnzeiten` | Beginn und Ende jeder gültigen Warnung als Termin. An, solange eine Warnung wirklich gilt; sonst steht dort die nächste. Ohne Ende läuft der Termin bis Ende des nächsten Tages und rückt weiter |
 | `binary_sensor.wetter_warnquelle_gestort` (Diagnose) | An, wenn DWD oder NINA seit 10 Minuten nicht antwortet: neue Warnungen können dann fehlen. Attribute `sources`, `since` |
 | `sensor.wetter_regen_in` | Minuten bis zum nächsten Niederschlag; dazu `binary_sensor.wetter_regen_in_der_nachsten_stunde` |
 | `sensor.wetter_regenradar` | Niederschlag am Ort laut Radar in mm/h. Attribut `forecast`: die nächsten zwei Stunden in 5-Minuten-Schritten |
@@ -111,11 +112,63 @@ actions:
   - action: notify.notify
     data:
       title: "{{ trigger.event.data.headline }}"
-      message: "{{ trigger.event.data.area }} ({{ trigger.event.data.source }}, Stufe {{ trigger.event.data.severity }})"
+      message: >-
+        {{ trigger.event.data.area }} ({{ trigger.event.data.source }}, Stufe {{ trigger.event.data.severity }})
+        {%- set beginn = trigger.event.data.start | as_datetime(none) %}
+        {%- set ende = trigger.event.data.expires | as_datetime(none) %}
+        {%- if beginn %}, ab {{ (beginn | as_local).strftime('%d.%m. %H:%M') }}{% endif %}
+        {%- if ende %}, bis {{ (ende | as_local).strftime('%d.%m. %H:%M') }}{% endif %}
 mode: queued
 ```
 
+Die Nachricht kommt, sobald die Warnung herausgegeben ist, oft Stunden vor ihrem Beginn.
+
 `wetter_warning_new` und `wetter_warning_ended` tragen `id`, `source` (`DWD` oder `NINA`), `provider`, `severity`, `headline`, `event`, `area`, `start`, `expires`, `entry_id`, `place` (Name des Eintrags, bei mehreren Orten) und `active` (wie viele Warnungen an diesem Ort jetzt gelten). Das Ende kommt mit dem Ablauf der Warnung oder, wenn sie 10 Minuten lang in keiner Antwort mehr vorkam; ist eine Quelle nicht erreichbar, kommt kein Ende.
+
+<details>
+<summary>Karte mit allen Warnungen, mit Beginn und Ende</summary>
+
+Eine Markdown-Karte fürs Dashboard (Karte hinzufügen > Manuell):
+
+```yaml
+type: markdown
+content: |
+  {% for w in state_attr('sensor.wetter_warnungen', 'warnings') or [] %}
+  {%- set beginn = w.start | as_datetime(none) %}
+  {%- set ende = w.expires | as_datetime(none) %}
+  **{{ w.headline }}**
+  {% if beginn and beginn > now() %}Ab {{ (beginn | as_local).strftime('%d.%m. %H:%M') }}{% else %}Gilt jetzt{% endif %}
+  {%- if ende %}, bis {{ (ende | as_local).strftime('%d.%m. %H:%M') }}{% endif %}
+
+  {{ w.description }}
+
+  {% else %}
+  Keine Warnungen für {{ state_attr('sensor.wetter_warnungen', 'area') }}.
+  {% endfor %}
+```
+
+</details>
+
+<details>
+<summary>Etwas tun, wenn eine Warnung beginnt (nicht schon, wenn sie herauskommt)</summary>
+
+```yaml
+triggers:
+  - trigger: calendar
+    entity_id: calendar.wetter_warnzeiten
+    event: start
+conditions:
+  - condition: template
+    value_template: "{{ 'STURM' in trigger.calendar_event.summary | upper or 'ORKAN' in trigger.calendar_event.summary | upper }}"
+actions:
+  - action: cover.open_cover
+    target:
+      entity_id: cover.markise
+```
+
+Mit `offset: "-01:00:00"` eine Stunde vorher. Home Assistant sieht nur alle 15 Minuten in den Kalender; eine Warnung, die sofort gilt, meldet das Ereignis `wetter_warning_new`.
+
+</details>
 
 <details>
 <summary>Entwarnung, wenn keine Warnung mehr gilt</summary>
@@ -182,7 +235,7 @@ actions:
   data:
     message: >-
       Heute bis {{ vorhersage['weather.wetter'].forecast[0].temperature | round }} Grad,
-      Regenrisiko {{ vorhersage['weather.wetter'].forecast[0].precipitation_probability }} Prozent.
+      Regenrisiko {{ vorhersage['weather.wetter'].forecast[0].precipitation_probability | round }} Prozent.
       {% if vorhersage['weather.wetter'].forecast[0].uv_index is defined %}
       UV-Index {{ vorhersage['weather.wetter'].forecast[0].uv_index }}.
       {% endif %}
