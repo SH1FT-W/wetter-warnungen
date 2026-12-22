@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 26.12.6 (22.12.2026)
+
 - **Neu: *Warnquelle gestört*.** Der Diagnose-Sensor geht an, wenn DWD oder NINA seit 10 Minuten nicht antwortet, denn dann können neue Warnungen fehlen. Attribute `sources` (welche) und `since` (seit wann, auch über einen Neustart). Bisher stand ein Ausfall nur im Attribut `stale`. Im Protokoll steht je Quelle eine Warnung und eine Zeile, wenn sie wieder antwortet. README: Beispiel für eine Nachricht.
 - **Fix falsche Entwarnung:** Antwortete Bright Sky zwar, aber ohne Warnliste (etwa bei Wartung), galt das als „keine Warnungen“. Jetzt zählt es als Ausfall, die letzten Warnungen bleiben stehen.
 - **Fix eine unlesbare NINA-Meldung hielt alles auf:** Kam eine einzige Meldung in unerwarteter Form, blieb die ganze Warnliste stehen, auch neue DWD-Warnungen fehlten. Jetzt erscheint sie mit dem, was lesbar ist, und Fehler bei NINA halten die DWD-Warnungen nie mehr auf.
