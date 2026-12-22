@@ -244,6 +244,9 @@ class WarningsSensor(WarningEntity, SensorEntity):
 
     _attr_translation_key = "warnings"
     _attr_state_class = SensorStateClass.MEASUREMENT
+    # Full texts of all warnings: a few long ones exceed the 16 KB the recorder takes, then it drops every attribute.
+    # The history of each warning is in the slots 1 to 5
+    _unrecorded_attributes = frozenset({"warnings"})
 
     def __init__(self, coordinator: WarningsCoordinator) -> None:
         super().__init__(coordinator, "warnings")

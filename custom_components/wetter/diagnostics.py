@@ -30,4 +30,4 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: WetterC
         # pollen region and UV place are coarse (about a federal state), the stored location key is redacted
         "health": None if entry.runtime_data.health is None else entry.runtime_data.health.data,
     }
-    return async_redact_data(out, {CONF_LATITUDE, CONF_LONGITUDE, "warn_area", "where"})
+    return async_redact_data(out, {CONF_LATITUDE, CONF_LONGITUDE, "warn_area", "affected_areas", "where"})

@@ -47,6 +47,8 @@ from .const import (
     NINA_AREAS,
 )
 
+DEFAULT_NAME = "Wetter"
+
 LOCAL_CLASSES: dict[str, str | list[str]] = {
     CONF_LOCAL_TEMPERATURE: SensorDeviceClass.TEMPERATURE,
     CONF_LOCAL_HUMIDITY: SensorDeviceClass.HUMIDITY,
@@ -84,14 +86,15 @@ class WetterConfigFlow(ConfigFlow, domain=DOMAIN):
             if not (errors := await self._check(lat, lon)):
                 # Netatmo-Wetterbereich in der Nähe? Dann gleich als Nachbarschaftswerte eintragen.
                 return self.async_create_entry(
-                    title=user_input[CONF_NAME],
+                    # a blank name would give a device and entity IDs without a name
+                    title=user_input[CONF_NAME].strip() or DEFAULT_NAME,
                     data={CONF_LATITUDE: lat, CONF_LONGITUDE: lon},
                     options=netatmo.suggest(self.hass, lat, lon),
                 )
         home = {CONF_LATITUDE: self.hass.config.latitude, CONF_LONGITUDE: self.hass.config.longitude}
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default="Wetter"): TextSelector(),
+                vol.Required(CONF_NAME, default=DEFAULT_NAME): TextSelector(),
                 vol.Required(CONF_LOCATION, default=home): LocationSelector(LocationSelectorConfig(radius=False)),
             }
         )

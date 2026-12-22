@@ -459,6 +459,16 @@ async def test_config_flow(hass: HomeAssistant, brightsky: AiohttpClientMocker) 
     again = await hass.config_entries.flow.async_configure(again["flow_id"], user)
     assert again["type"] is FlowResultType.ABORT and again["reason"] == "already_configured"
 
+async def test_config_flow_blank_name(hass: HomeAssistant, brightsky: AiohttpClientMocker) -> None:
+    """A name of only spaces falls back to the default instead of a device without a name."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    user = {CONF_NAME: "  ", CONF_LOCATION: {CONF_LATITUDE: LAT, CONF_LONGITUDE: LON}}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user)
+    assert result["title"] == "Wetter"
+    await hass.async_block_till_done()
+    assert hass.states.get("weather.wetter") is not None
+
+
 
 async def test_config_flow_cannot_connect(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     aioclient_mock.get(f"{API_URL}/weather", exc=TimeoutError)
