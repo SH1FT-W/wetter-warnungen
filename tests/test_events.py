@@ -266,10 +266,10 @@ async def test_outage_during_grace_is_reported(
     brightsky.get(f"{NINA_URL}/dashboard/{ARS}.json", exc=TimeoutError)
     await _tick(hass, freezer)
     with patch("custom_components.wetter.coordinator.Store.async_delay_save") as save:
-        for _ in range(3):
+        for _ in range(6):
             await _tick(hass, freezer)
-    assert save.call_count == 0
-    assert not entry.runtime_data.warnings.last_update_success
+    assert save.call_count == 1, "once, when the sources count as down"
+    assert set(entry.runtime_data.warnings.down) == {"DWD", "NINA"}
 
 
 async def test_move_ends_old_warnings(

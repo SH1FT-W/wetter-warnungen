@@ -85,3 +85,5 @@ EVENT_WARNING_ENDED: Final = "wetter_warning_ended"
 # A warning missing from the answers ends only after this long (or at its `expires`): a source that drops it
 # for one run, or a NINA message waiting for its area again, must not cause an all-clear plus a second "new"
 WARNING_END_GRACE: Final = timedelta(minutes=10)
+# A warning source without an answer for this long counts as down (binary sensor, log); shorter gaps are common
+WARNING_SOURCE_DOWN: Final = timedelta(minutes=10)

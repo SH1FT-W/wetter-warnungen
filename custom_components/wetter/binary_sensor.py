@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -24,6 +25,7 @@ async def async_setup_entry(
     async_add_entities(
         [
             *(WarningSlot(coordinator, n) for n in range(1, WARNING_SLOTS + 1)),
+            WarningSourceDown(coordinator),
             RainNextHour(entry.runtime_data.weather),
             *(RadarRainWithin(entry.runtime_data.radar, minutes) for minutes in RADAR_WITHIN),
         ]
@@ -54,6 +56,29 @@ class WarningSlot(WarningEntity, BinarySensorEntity):
         # region immer (auch ohne Warnung): Dashboards zeigen „Aktuell keine Warnungen für …“
         area = warnings.region((self.coordinator.data or {}).get("area"))
         return {**(self._warning() or {}), "region": area}
+
+
+class WarningSourceDown(WarningEntity, BinarySensorEntity):
+    """On when DWD or NINA has not answered for a while: the warnings shown may be outdated, new ones may be missing.
+
+    Without it an outage only shows in the attribute `stale`, which nobody looks at when all seems calm.
+    """
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "warning_source_down"
+
+    def __init__(self, coordinator: WarningsCoordinator) -> None:
+        super().__init__(coordinator, "warning_source_down")
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self.coordinator.down)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        down = self.coordinator.down
+        return {"sources": sorted(down), "since": min(down.values(), default=None)}
 
 
 class RainNextHour(WetterEntity, BinarySensorEntity):

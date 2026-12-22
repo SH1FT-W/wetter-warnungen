@@ -484,6 +484,17 @@
           }
         }
       },
+      "warning_source_down": {
+        "name": "Warning source down",
+        "state_attributes": {
+          "sources": {
+            "name": "Sources"
+          },
+          "since": {
+            "name": "Since"
+          }
+        }
+      },
       "rain_next_hour": {
         "name": "Rain in the next hour"
       },
@@ -495,9 +506,6 @@
   "exceptions": {
     "update_failed": {
       "message": "Weather could not be loaded: {error}"
-    },
-    "warnings_failed": {
-      "message": "Warnings could not be loaded from DWD or NINA."
     },
     "health_failed": {
       "message": "Pollen and UV index could not be loaded from the DWD."

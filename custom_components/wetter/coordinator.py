@@ -64,6 +64,7 @@ from .const import (
     RADAR_MAX_AGE,
     UPDATE_INTERVAL,
     WARNING_END_GRACE,
+    WARNING_SOURCE_DOWN,
     WARNINGS_INTERVAL,
     WEATHER_MAX_AGE,
 )
@@ -415,6 +416,8 @@ class WarningsCoordinator(_Saving):
         self._missing: dict[str, str] = {}
         # Events of the last update, fired after the entities show the new state
         self._pending: list[tuple[str, dict[str, Any]]] = []
+        # Sources without an answer since (first failed request of the outage)
+        self._failing: dict[str, datetime] = {}
 
     async def async_restore(self) -> bool:
         stored = await self._store.async_load()
@@ -437,6 +440,11 @@ class WarningsCoordinator(_Saving):
             # the announced warnings stay (with their grace clocks), so each one still gets its end event, and a
             # warning that also covers the new place gets no second "new".
             return False
+        # an outage that was going on before the restart keeps its start time
+        down = stored.get("down")
+        for name, value in down.items() if isinstance(down, dict) else ():
+            if (since := model.parse_time(value)) is not None:
+                self._failing[str(name)] = since
         hits = stored.get("nina_hits")
         # decisions made under another area option are dropped (stored before 26.11.7 = home only)
         if isinstance(hits, dict) and stored.get("nina_filter", "home") == self._filter:
@@ -453,6 +461,22 @@ class WarningsCoordinator(_Saving):
     def stale(self) -> list[str]:
         """Quellen, deren letzte Abfrage scheiterte und deren alte Warnungen noch stehen."""
         return list((self.data or {}).get("stale") or [])
+
+    @property
+    def down(self) -> dict[str, str]:
+        """Sources without an answer for at least WARNING_SOURCE_DOWN (name → ISO time of the first failure)."""
+        return dict((self.data or {}).get("down") or {})
+
+    def _outages(self, stale: list[str], before: dict[str, str]) -> dict[str, str]:
+        """Follow the outages of both sources; one log line when a source counts as down and when it is back."""
+        now = dt_util.utcnow()
+        self._failing = {name: self._failing.get(name, now) for name in stale}
+        down = {n: t.isoformat(timespec="seconds") for n, t in self._failing.items() if now - t >= WARNING_SOURCE_DOWN}
+        for name in down.keys() - before.keys():
+            _LOGGER.warning("Warnquelle %s antwortet nicht, neue Warnungen können fehlen", name)
+        for name in before.keys() - down.keys():
+            _LOGGER.info("Warnquelle %s antwortet wieder", name)
+        return down
 
     def _previous(self, dwd: bool) -> list[dict[str, Any]]:
         return [w for w in self.warnings if (w.get("provider") == "DWD") == dwd]
@@ -471,7 +495,13 @@ class WarningsCoordinator(_Saving):
             ars = warnings.ars_from_warn_cell(location.get("warn_cell_id")) or ars
         # Without district NINA cannot be asked. Only when DWD answered is that final ("no NINA warnings"); with DWD
         # down (e.g. first update after a move) NINA counts as down too, so its warnings get no false all-clear.
-        others = await self._nina(ars) if ars else (None if dwd is None else [])
+        try:
+            others = await self._nina(ars) if ars else (None if dwd is None else [])
+        except Exception:  # noqa: BLE001 - see below
+            # Whatever NINA sends: it must never hold back the warnings of the DWD (full trace once per outage)
+            log = _LOGGER.debug if "NINA" in self._failing else _LOGGER.error
+            log("NINA-Meldungen nicht auswertbar, behalte die letzten", exc_info=True)
+            others = None
         stale = [name for name, got in (("DWD", dwd), ("NINA", others)) if got is None]
         merged = (dwd if dwd is not None else self._previous(dwd=True)) + (
             others if others is not None else self._previous(dwd=False)
@@ -484,17 +514,14 @@ class WarningsCoordinator(_Saving):
             "area": area,
             "ars": ars,
             "stale": stale,
+            "down": self._outages(stale, self.down),
             "nina_hits": dict(self._hits),
             "nina_filter": self._filter,
             "announced": announced,
             "missing": dict(self._missing),
         }
         # `missing` alone (grace clocks, restarted every run while a source is down) is no change worth a write
-        changed = _changed(old, data, ignore="missing")
-        if dwd is None and others is None and not changed:
-            # beide Quellen weiter weg und nichts abgelaufen: Ausfall melden (einmal im Log), letzter Stand bleibt
-            raise UpdateFailed(translation_domain=DOMAIN, translation_key="warnings_failed")
-        if changed:
+        if _changed(old, data, ignore="missing"):
             # New or ended warnings are written at once, so a restart right after the event never repeats it
             self._save(data, 0 if self._pending else 5)
         return data
@@ -530,8 +557,11 @@ class WarningsCoordinator(_Saving):
         if self._closed:
             # update finished after unload: its state is not saved, the reloaded entry decides about the events
             return
+        # `place`: name of the entry, to tell several places apart. `active`: warnings valid now; an ended warning
+        # is an all-clear only at 0 (an updated DWD warning ends under its old id and goes on under a new one)
+        extra = {"place": self.config_entry.title, "active": len(self.warnings)}
         for event_type, data in pending:
-            self.hass.bus.async_fire(event_type, data)
+            self.hass.bus.async_fire(event_type, {**data, **extra})
 
     async def _nina(self, ars: str) -> list[dict[str, Any]] | None:
         """Nicht-DWD-Meldungen des Kreises mit Volltext, deren Warngebiet das Zuhause trifft; None bei NINA-Ausfall."""
@@ -557,9 +587,6 @@ class WarningsCoordinator(_Saving):
             self._gone.setdefault(wid, now)
         self._hits = {k: v for k, v in self._hits.items() if k in ids or now - self._gone[k] < WARNING_END_GRACE}
         self._gone = {k: v for k, v in self._gone.items() if k in self._hits}
-        # `place`: name of the entry, to tell several places apart. `active`: warnings valid now; an ended warning
-        # is an all-clear only at 0 (an updated DWD warning ends under its old id and goes on under a new one)
-        extra = {"place": self.config_entry.title, "active": len(self.warnings)}
         self._unknown_since = {k: v for k, v in self._unknown_since.items() if k in ids}
         out = []
         for item in items:

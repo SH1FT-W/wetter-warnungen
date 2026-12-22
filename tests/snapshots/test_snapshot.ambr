@@ -195,6 +195,59 @@
     'state': 'off',
   })
 # ---
+# name: test_entities[binary_sensor][binary_sensor.wetter_warnquelle_gestort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'device_class': None,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'binary_sensor.wetter_warnquelle_gestort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Warnquelle gestört',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Warnquelle gestört',
+    'platform': 'wetter',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'warning_source_down',
+    'unique_id': '01TESTENTRY0000000000000000_warning_source_down',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[binary_sensor][binary_sensor.wetter_warnquelle_gestort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Deutscher Wetterdienst, Warnsystem des Bundes (NINA)',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Wetter Warnquelle gestört',
+      'since': None,
+      'sources': list([
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.wetter_warnquelle_gestort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
 # name: test_entities[binary_sensor][binary_sensor.wetter_warnung_1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([

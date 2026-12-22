@@ -25,6 +25,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: WetterC
         # das Warngebiet ist die Gemeinde und damit fast so genau wie die Koordinaten
         "warn_area": (warnings.data or {}).get("area"),
         "warn_stale": (warnings.data or {}).get("stale"),
+        "warn_down": (warnings.data or {}).get("down"),
         "now": coordinator.values(),
         "radar": entry.runtime_data.radar.data,
         # pollen region and UV place are coarse (about a federal state), the stored location key is redacted

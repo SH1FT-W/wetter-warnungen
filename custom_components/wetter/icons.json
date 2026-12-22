@@ -120,6 +120,12 @@
           "on": "mdi:alert"
         }
       },
+      "warning_source_down": {
+        "default": "mdi:access-point-check",
+        "state": {
+          "on": "mdi:access-point-remove"
+        }
+      },
       "rain_next_hour": {
         "default": "mdi:umbrella-outline",
         "state": {

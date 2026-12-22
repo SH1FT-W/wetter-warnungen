@@ -76,10 +76,10 @@ class BrightSkyClient:
         data = await self._get("/alerts")
         alerts = data.get("alerts")
         location = data.get("location")
-        return (
-            [a for a in alerts if isinstance(a, dict)] if isinstance(alerts, list) else [],
-            location if isinstance(location, dict) else {},
-        )
+        if not isinstance(alerts, list):
+            # An answer without the list says nothing about warnings: an outage, never "no warnings"
+            raise WetterError("Bright Sky /alerts: keine Warnliste in der Antwort")
+        return [a for a in alerts if isinstance(a, dict)], location if isinstance(location, dict) else {}
 
 
 class NinaClient:

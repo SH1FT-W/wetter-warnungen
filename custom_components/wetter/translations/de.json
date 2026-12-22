@@ -484,6 +484,17 @@
           }
         }
       },
+      "warning_source_down": {
+        "name": "Warnquelle gestört",
+        "state_attributes": {
+          "sources": {
+            "name": "Quellen"
+          },
+          "since": {
+            "name": "Seit"
+          }
+        }
+      },
       "rain_next_hour": {
         "name": "Regen in der nächsten Stunde"
       },
@@ -495,9 +506,6 @@
   "exceptions": {
     "update_failed": {
       "message": "Wetter konnte nicht geladen werden: {error}"
-    },
-    "warnings_failed": {
-      "message": "Warnungen konnten weder vom DWD noch von NINA geladen werden."
     },
     "health_failed": {
       "message": "Pollenflug und UV-Index konnten nicht vom DWD geladen werden."

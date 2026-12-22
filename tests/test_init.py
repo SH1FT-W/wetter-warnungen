@@ -384,9 +384,8 @@ async def test_expired_warnings_disappear_even_when_sources_fail(
     warn = hass.states.get("sensor.wetter_warnungen")
     assert warn.state == "1" and warn.attributes["warnings"][0]["provider"] == "MOWAS"
     assert hass.states.get("binary_sensor.wetter_warnung_2").state == "off"
-    assert entry.runtime_data.warnings.last_update_success, "Aufräumen zählt als Stand, nicht als Ausfall"
     await tick(2)
-    assert not entry.runtime_data.warnings.last_update_success, "weiter nichts erreichbar und nichts abgelaufen"
+    assert hass.states.get("binary_sensor.wetter_warnquelle_gestort").state == "on", "outage is reported"
 
 
 async def test_start_from_saved_state(
@@ -459,6 +458,7 @@ async def test_config_flow(hass: HomeAssistant, brightsky: AiohttpClientMocker) 
     again = await hass.config_entries.flow.async_configure(again["flow_id"], user)
     assert again["type"] is FlowResultType.ABORT and again["reason"] == "already_configured"
 
+
 async def test_config_flow_blank_name(hass: HomeAssistant, brightsky: AiohttpClientMocker) -> None:
     """A name of only spaces falls back to the default instead of a device without a name."""
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
@@ -467,7 +467,6 @@ async def test_config_flow_blank_name(hass: HomeAssistant, brightsky: AiohttpCli
     assert result["title"] == "Wetter"
     await hass.async_block_till_done()
     assert hass.states.get("weather.wetter") is not None
-
 
 
 async def test_config_flow_cannot_connect(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -512,7 +511,8 @@ async def test_diagnostics_hide_location(
     diag = await get_diagnostics_for_config_entry(hass, hass_client, entry)
     assert diag["entry"][CONF_LATITUDE] == "**REDACTED**"
     assert diag["warn_area"] == "**REDACTED**", "die Gemeinde verrät den Ort fast genauso"
-    assert diag["warn_stale"] == []
+    assert diag["warn_stale"] == [] and diag["warn_down"] == {}
+    assert {w["affected_areas"] for w in diag["warnings"]} == {"**REDACTED**"}, "names the municipality as well"
     assert diag["hours"] > 48 and len(diag["warnings"]) == 3
     assert diag["now"]["temperature"] == CURRENT["temperature"]
 
