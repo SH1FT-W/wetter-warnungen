@@ -10,6 +10,7 @@ Die Felder heißen wie die Attribute der NINA-Integration, damit Dashboards/Auto
 from __future__ import annotations
 
 from datetime import datetime
+import html
 import math
 import re
 from typing import Any
@@ -19,14 +20,35 @@ from .model import parse_time
 SEVERITIES = ("Extreme", "Severe", "Moderate", "Minor")
 _RANK = {s: len(SEVERITIES) - i for i, s in enumerate(SEVERITIES)}
 _BR = re.compile(r"\s*<br\s*/?>\s*", re.IGNORECASE)
-_TAG = re.compile(r"<[^>]+>")
+# Only real tags: "Pegel <300 cm, später >400 cm" is text, not markup
+_TAG = re.compile(r"</?[a-z][^>]*>", re.IGNORECASE)
 
 
 def text(value: Any) -> str | None:
-    """HTML-Zeilenumbrüche → Zeilen, übrige Tags weg."""
+    """HTML-Zeilenumbrüche → Zeilen, übrige Tags weg, Zeichen wie `&quot;` (stehen so in NINA-Meldungen) aufgelöst."""
     if not isinstance(value, str) or not value.strip():
         return None
-    return _TAG.sub("", _BR.sub("\n", value)).strip() or None
+    return html.unescape(_TAG.sub("", _BR.sub("\n", value))).replace("\xa0", " ").strip() or None
+
+
+def _dict(value: Any) -> dict[str, Any]:
+    """`value` if it is a dict, else empty: one oddly shaped message must not stop all the others."""
+    return value if isinstance(value, dict) else {}
+
+
+def _payload_data(item: dict[str, Any]) -> dict[str, Any]:
+    """`payload.data` of a NINA dashboard entry."""
+    return _dict(_dict(item.get("payload")).get("data"))
+
+
+def _link(value: Any) -> str | None:
+    """Web address of a message; many senders leave out the scheme ("www.example.org")."""
+    if not isinstance(value, str):
+        return None
+    link = value.strip()
+    if link.lower().startswith("www."):
+        link = f"https://{link}"
+    return link if link.lower().startswith(("http://", "https://")) else None
 
 
 def severity(value: Any) -> str:
@@ -75,7 +97,7 @@ def nina_items(dashboard: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Gültige Nicht-DWD-Meldungen aus dem Kreis-Dashboard (ohne Aufhebungen)."""
     out = []
     for item in dashboard:
-        data = ((item.get("payload") or {}).get("data")) or {}
+        data = _payload_data(item)
         wid = str(item.get("id") or "")
         if not wid or wid.startswith("dwd.") or str(data.get("provider", "")).upper() == "DWD":
             continue
@@ -87,44 +109,44 @@ def nina_items(dashboard: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def item_key(item: dict[str, Any]) -> str:
     """Kennung inkl. Version – ändert sich bei jeder Aktualisierung der Meldung."""
-    payload = item.get("payload") or {}
-    return f"{item.get('id')}#{payload.get('version', '')}"
+    return f"{item.get('id')}#{_dict(item.get('payload')).get('version', '')}"
 
 
 def _nina_info(detail: dict[str, Any] | None) -> dict[str, Any]:
     """German info block of a NINA full text (else the first one, else empty)."""
-    infos = (detail or {}).get("info") or []
+    found = _dict(detail).get("info")
+    infos = [i for i in found if isinstance(i, dict)] if isinstance(found, list) else []
     return next((i for i in infos if str(i.get("language", "")).lower().startswith("de")), infos[0] if infos else {})
 
 
 def nina_severity(item: dict[str, Any], detail: dict[str, Any] | None) -> str:
     """Severity of a NINA message: CAP `severity` of the full text, else the dashboard entry's."""
-    data = ((item.get("payload") or {}).get("data")) or {}
+    data = _payload_data(item)
     return severity(_nina_info(detail).get("severity") or data.get("severity"))
 
 
 def from_nina(item: dict[str, Any], detail: dict[str, Any] | None) -> dict[str, Any]:
     """NINA-Meldung (Dashboard-Eintrag + Volltext, falls geladen) → einheitliche Warnung."""
-    data = ((item.get("payload") or {}).get("data")) or {}
+    data = _payload_data(item)
     info = _nina_info(detail)
-    title = (item.get("i18nTitle") or {}).get("de")
-    web = info.get("web")
-    areas = [str(a.get("areaDesc")) for a in info.get("area") or [] if isinstance(a, dict) and a.get("areaDesc")]
+    title = _dict(item.get("i18nTitle")).get("de")
+    found = info.get("area")
+    areas = [text(a.get("areaDesc")) for a in found if isinstance(a, dict)] if isinstance(found, list) else []
     return {
         "id": str(item.get("id")),
         "provider": str(data.get("provider") or "NINA").upper(),
         "headline": text(info.get("headline") or title or data.get("headline")),
-        "event": info.get("event"),
+        "event": text(info.get("event")),
         "description": text(info.get("description")),
         "recommended_actions": text(info.get("instruction")),
         "severity": nina_severity(item, detail),
-        "sender": info.get("senderName") or (detail or {}).get("sender"),
+        "sender": text(info.get("senderName")) or (detail or {}).get("sender"),
         "sent": (detail or {}).get("sent") or item.get("sent"),
         "start": info.get("onset") or info.get("effective"),
         "expires": info.get("expires"),
-        "more_info_url": web if isinstance(web, str) and web.startswith("http") else None,
+        "more_info_url": _link(info.get("web")),
         # like the NINA integration: areas of the message, comma separated (known once the full text is loaded)
-        "affected_areas": ", ".join(areas) or None,
+        "affected_areas": ", ".join(a for a in areas if a) or None,
     }
 
 
@@ -145,7 +167,11 @@ def tolerance(radius_km: float | None) -> float:
 def _ring(lon: float, lat: float, ring: list[Any]) -> tuple[bool, float] | None:
     """Is the point inside the ring (ray casting), and its distance to the nearest edge in degrees (longitude
     squeezed by cos(latitude)); None for a ring with fewer than three usable points."""
-    pts = [(float(c[0]), float(c[1])) for c in ring if isinstance(c, (list, tuple)) and len(c) >= 2]
+    pts = [
+        (float(c[0]), float(c[1]))
+        for c in ring
+        if isinstance(c, (list, tuple)) and len(c) >= 2 and all(isinstance(v, int | float) for v in c[:2])
+    ]
     if len(pts) < 3:
         return None
     inside = False
@@ -183,7 +209,8 @@ def _polygons(geojson: Any) -> list[list[Any]]:
         return []
     kind = geojson.get("type")
     if kind == "FeatureCollection":
-        return [p for f in geojson.get("features") or [] for p in _polygons(f)]
+        features = geojson.get("features")
+        return [p for f in features for p in _polygons(f)] if isinstance(features, list) else []
     if kind == "Feature":
         return _polygons(geojson.get("geometry"))
     coords = geojson.get("coordinates")

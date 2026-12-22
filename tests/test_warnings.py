@@ -24,6 +24,39 @@ def test_text_and_severity() -> None:
     assert warnings.severity("unknown") == "Minor"
 
 
+def test_text_as_nina_sends_it() -> None:
+    """Entities as in real messages; a comparison is text, not a tag (a warning must not lose words)."""
+    assert warnings.text("Entwarnung zu &quot;Brand in Musterstadt&quot;&nbsp;vom 21.12.") == (
+        'Entwarnung zu "Brand in Musterstadt" vom 21.12.'
+    )
+    assert warnings.text("Pegel <300 cm, später >400 cm") == "Pegel <300 cm, später >400 cm"
+    assert warnings.text('Mehr <a href="https://example.org">hier</a>') == "Mehr hier"
+
+
+def test_oddly_shaped_nina_messages() -> None:
+    """Any other shape than expected gives an incomplete warning, never an error (it would stop all warnings)."""
+    for payload in (None, [], "x", {"data": []}, {"data": "x"}):
+        item = {"id": "mow.x", "payload": payload, "i18nTitle": "Titel"}
+        assert warnings.nina_items([item]) == [item]
+        for detail in (None, {"info": None}, {"info": ["x"]}, {"info": [{"area": "x", "headline": 5, "web": 3}]}):
+            w = warnings.from_nina(item, detail)
+            assert w["id"] == "mow.x" and w["severity"] == "Minor" and w["affected_areas"] is None
+    ring = [[13.0, 52.0], ["x", None], [14.0, 52.0], [14.0, 53.0], [13.0, 53.0]]
+    assert warnings.covers({"type": "Polygon", "coordinates": [ring]}, 52.5, 13.5) is True, "broken point skipped"
+    assert warnings.covers({"type": "FeatureCollection", "features": 3}, 52.5, 13.5) is None
+
+
+def test_link_without_scheme() -> None:
+    item = {"id": "mow.x"}
+    for web, link in (
+        ("www.example.org", "https://www.example.org"),
+        ("https://example.org/a", "https://example.org/a"),
+        ("javascript:alert(1)", None),
+        ("httpx", None),
+    ):
+        assert warnings.from_nina(item, {"info": [{"web": web}]})["more_info_url"] == link
+
+
 def test_dwd() -> None:
     w = warnings.from_dwd(ALERT)
     assert w["provider"] == "DWD" and w["severity"] == "Moderate"
