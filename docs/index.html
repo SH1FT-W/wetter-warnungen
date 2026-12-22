@@ -13,14 +13,16 @@
 <meta property="og:description" content="Vorhersage und alle amtlichen Warnungen für Deutschland in Home Assistant.">
 <meta property="og:locale" content="de_DE">
 <meta property="og:image" content="https://sh1ft-w.github.io/wetter-warnungen/images/readme-title-social.png">
-<link rel="icon" href="logo.png">
+<link rel="icon" href="logo-128.png">
 <!-- Shared SH1FT-W design, version 2 (tokens, Archivo, navigation, light/dark, DE/EN, the lanes) -->
+<link rel="preload" as="font" type="font/woff2" href="https://sh1ft-w.github.io/theme/v2/fonts/archivo-latin-wdth-italic.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="https://sh1ft-w.github.io/theme/v2/fonts/archivo-latin-wdth-normal.woff2" crossorigin>
 <link rel="stylesheet" href="https://sh1ft-w.github.io/theme/v2/theme.css">
 <script src="https://sh1ft-w.github.io/theme/v2/theme.js"></script>
 <style>
 /* Wetter-Palette: heller Himmel bei Tag, Nachthimmel im Dunkeln, Akzent #3D8BFF, Warnungen in Bernstein */
 :root {
-  --accent: #3D8BFF; --accent-ink: #1F6FE0; --on-accent: #ffffff;
+  --accent: #3D8BFF; --accent-ink: #1C65CC; --on-accent: #ffffff; --fill: #126DF4;
   --sea: #2F7FF5; --sea-tint: rgba(61,139,255,0.11); --aqua: #7CB2FF; --amber: #F5A524; --amber-tint: rgba(245,165,36,0.14);
   --ch-w: #8FA3B1; --ch-b: #2F7FD8; --ch-g: #2FA36A; --ch-r: #E0584A;
   --font: "Archivo", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -35,7 +37,7 @@
   --radius: 26px; --radius-lg: 36px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --accent: #3D8BFF; --accent-ink: #7CB2FF; --on-accent: #ffffff;
+  --accent: #3D8BFF; --accent-ink: #7CB2FF; --on-accent: #ffffff; --fill: #106AFF;
   --sea: #2F7DFF; --sea-tint: rgba(61,139,255,0.14);
   --ch-w: #DCE6EC;
   --bg: #07101E; --bg-2: #0C182B; --card: #0F1D33; --card-2: #15253F;
@@ -45,7 +47,7 @@
   --shadow: 0 14px 34px -16px rgba(0,0,0,0.6); --shadow-lg: 0 48px 100px -36px rgba(0,0,0,0.85);
 } }
 :root[data-theme="dark"] {
-  --accent: #3D8BFF; --accent-ink: #7CB2FF; --on-accent: #ffffff;
+  --accent: #3D8BFF; --accent-ink: #7CB2FF; --on-accent: #ffffff; --fill: #106AFF;
   --sea: #2F7DFF; --sea-tint: rgba(61,139,255,0.14);
   --ch-w: #DCE6EC;
   --bg: #07101E; --bg-2: #0C182B; --card: #0F1D33; --card-2: #15253F;
@@ -71,7 +73,7 @@ code, .k { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 /* Knöpfe */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 24px; border-radius: 999px;
-  font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; background: var(--sea); color: var(--on-accent); border: 0; cursor: pointer;
+  font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; background: var(--fill); color: var(--on-accent); border: 0; cursor: pointer;
   transition: transform .2s ease, filter .2s ease;
 }
 .btn:hover { text-decoration: none; filter: brightness(1.1); transform: translateY(-1px); }
@@ -132,7 +134,7 @@ section.tint { background: var(--bg-2); }
 .prof-head b { font-family: var(--display); font-size: 18px; }
 .days { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
 .days > span { font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 999px; background: var(--chip); color: var(--ink-2); }
-.days > span.on { background: var(--sea); color: var(--on-accent); }
+.days > span.on { background: var(--fill); color: var(--on-accent); }
 .curve { display: block; width: 100%; height: auto; margin-top: 22px; }
 .curve .grid { stroke: var(--line); stroke-width: 1; }
 .curve .ax { fill: var(--ink-3); font: 500 11px var(--mono); }
@@ -277,7 +279,7 @@ h1 em, h2 em { color: inherit !important; font-style: inherit; }
 
 <div class="navwrap">
   <nav class="nav" aria-label="Seite">
-    <a class="brand" href="#top"><img src="logo.png" alt="">Wetter &amp; Warnungen</a>
+    <a class="brand" href="#top"><img src="logo-128.png" alt="" width="28" height="28">Wetter &amp; Warnungen</a>
     <div class="nav-links">
       <a href="#features">Funktionen</a>
       <a href="#warnings">Warnungen</a>
@@ -296,7 +298,7 @@ h1 em, h2 em { color: inherit !important; font-style: inherit; }
 <section class="hero" id="top">
   <div class="wrap">
     <div>
-      <img class="mark" src="logo.png" alt="" width="64" height="64">
+      <img class="mark" src="logo-128.png" alt="" width="64" height="64">
       <h1>Wetter und jede amtliche Warnung.</h1>
       <p class="lead reveal d2">Wetter &amp; Warnungen holt <strong>die Vorhersage des Deutschen Wetterdienstes, die nächste Station und alle amtlichen Warnungen</strong> nach Home Assistant: DWD für deine Gemeinde, MoWaS, KATWARN, BIWAPP, Hochwasser und Polizei für deinen Kreis. Startet sofort, ohne Konto, ohne Schlüssel.</p>
       <div class="cta reveal d3">
@@ -335,7 +337,7 @@ h1 em, h2 em { color: inherit !important; font-style: inherit; }
         <tr><td>Regenradar</td><td>Niederschlagsradar des DWD über Bright Sky: dein Ort in 5-Minuten-Schritten für die nächsten zwei Stunden</td><td>alle 5 Minuten</td></tr>
       </tbody>
     </table>
-    <p class="cap reveal"><strong>Neu in 26.12:</strong> UV-Index in der Tagesvorhersage. Fällt Bright Sky aus, gilt die letzte Vorhersage bis zu 24 Stunden weiter. <strong>Seit 26.11:</strong> Regenradar, Pollenflug und UV-Index, Regen in X Minuten und Ereignisse je Warnung. <a href="https://github.com/SH1FT-W/wetter-warnungen/blob/main/CHANGELOG.md">Alle Änderungen im Changelog</a></p>
+    <p class="cap reveal"><strong>Neu in 26.12:</strong> Kalender <strong>Warnzeiten</strong> mit Beginn und Ende jeder Warnung. Der Sensor <strong>Warnquelle gestört</strong> meldet, wenn DWD oder NINA nicht antwortet und Warnungen fehlen können. Fällt Bright Sky aus, gilt die letzte Vorhersage bis zu 24 Stunden weiter. <strong>Seit 26.11:</strong> Regenradar, Pollenflug und UV-Index, Regen in X Minuten und Ereignisse je Warnung. <a href="https://github.com/SH1FT-W/wetter-warnungen/blob/main/CHANGELOG.md">Alle Änderungen im Changelog</a></p>
   </div>
 </section>
 
@@ -440,7 +442,7 @@ h1 em, h2 em { color: inherit !important; font-style: inherit; }
 
 <footer>
   <div class="wrap">
-    <span class="brand"><img src="logo.png" alt="">Wetter &amp; Warnungen</span>
+    <span class="brand"><img src="logo-128.png" alt="" width="28" height="28">Wetter &amp; Warnungen</span>
     <nav>
       <a href="https://github.com/SH1FT-W/wetter-warnungen#readme">README</a>
       <a href="https://github.com/SH1FT-W/wetter-warnungen/blob/main/CHANGELOG.md">Changelog</a>
@@ -474,7 +476,7 @@ h1 em, h2 em { color: inherit !important; font-style: inherit; }
     function show(v) { if (v && el) el.textContent = 'Version ' + v; }
     fetch('https://raw.githubusercontent.com/SH1FT-W/wetter-warnungen/main/custom_components/wetter/manifest.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.version) show(String(j.version)); else throw 0; })
+      .then(function (j) { if (j && /^\d+\.\d+\.\d+$/.test(j.version)) show(String(j.version)); else throw 0; })
       .catch(function () {
         fetch('https://api.github.com/repos/SH1FT-W/wetter-warnungen/releases/latest')
           .then(function (r) { return r.ok ? r.json() : null; })
