@@ -20,6 +20,10 @@ class WetterError(Exception):
     """Bright Sky nicht erreichbar oder unerwartete Antwort."""
 
 
+class NotCoveredError(WetterError):
+    """Bright Sky answers, but has nothing for this place (404): no station near, or outside Germany."""
+
+
 class BrightSkyClient:
     """Kleiner Client für api.brightsky.dev (ohne Schlüssel)."""
 
@@ -32,6 +36,8 @@ class BrightSkyClient:
             async with self._session.get(
                 f"{API_URL}{path}", params={**self._where, **(params or {})}, timeout=TIMEOUT
             ) as r:
+                if r.status == 404:
+                    raise NotCoveredError(f"Bright Sky {path}: keine Daten für diesen Ort")
                 if r.status >= 400:
                     raise WetterError(f"Bright Sky {r.status} für {path}")
                 data = await r.json()
@@ -54,7 +60,7 @@ class BrightSkyClient:
         data = await self._get("/weather", {"date": first.isoformat(), "last_date": last.isoformat()})
         hours = data.get("weather")
         if not isinstance(hours, list) or not hours:
-            raise WetterError("Bright Sky: keine Vorhersage für diesen Ort")
+            raise NotCoveredError("Bright Sky: keine Vorhersage für diesen Ort")
         return [h for h in hours if isinstance(h, dict)]
 
     async def radar(self, first: datetime) -> list[dict[str, Any]]:
@@ -72,7 +78,10 @@ class BrightSkyClient:
         return [r for r in records if isinstance(r, dict)]
 
     async def alerts(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-        """Aktuelle DWD-Warnungen für die Gemeinde und deren Warnzelle (Name, warn_cell_id)."""
+        """Aktuelle DWD-Warnungen für die Gemeinde und deren Warnzelle (Name, warn_cell_id).
+
+        A place outside Germany answers 404 (`NotCoveredError`), although /weather may have a forecast for it.
+        """
         data = await self._get("/alerts")
         alerts = data.get("alerts")
         location = data.get("location")

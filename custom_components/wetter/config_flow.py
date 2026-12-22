@@ -5,7 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
@@ -29,7 +35,7 @@ from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from . import netatmo
-from .api import BrightSkyClient, WetterError
+from .api import BrightSkyClient, NotCoveredError, WetterError
 from .const import (
     CONF_LOCAL_HUMIDITY,
     CONF_LOCAL_PRECIPITATION,
@@ -68,33 +74,64 @@ class WetterConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    async def _check(self, lat: float, lon: float) -> dict[str, str]:
+    def __init__(self) -> None:
+        self._name = DEFAULT_NAME
+        self._where = (0.0, 0.0)
+
+    async def _check(self) -> dict[str, str]:
         """Kurz bei Bright Sky nachfragen, ob es für den Ort eine Vorhersage gibt."""
         try:
             today = dt_util.now().date()
-            await BrightSkyClient(async_get_clientsession(self.hass), lat, lon).hourly(today, today)
+            await BrightSkyClient(async_get_clientsession(self.hass), *self._where).hourly(today, today)
+        except NotCoveredError:
+            return {"base": "no_weather"}
         except WetterError:
             return {"base": "cannot_connect"}
         return {}
 
+    async def _covered(self) -> bool:
+        """False when the DWD does not warn for the place (outside Germany); an outage says nothing about it."""
+        try:
+            await BrightSkyClient(async_get_clientsession(self.hass), *self._where).alerts()
+        except NotCoveredError:
+            return False
+        except WetterError:
+            return True
+        return True
+
+    async def async_step_no_warnings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Weather, but never a warning: say so before it is set up, else "no warnings" looks like all is calm."""
+        if user_input is not None:
+            return self._finish()
+        return self.async_show_form(step_id="no_warnings")
+
+    def _finish(self) -> ConfigFlowResult:
+        lat, lon = self._where
+        data = {CONF_LATITUDE: lat, CONF_LONGITUDE: lon}
+        if self.source == SOURCE_RECONFIGURE:
+            return self.async_update_reload_and_abort(
+                self._get_reconfigure_entry(), unique_id=self.unique_id, data=data
+            )
+        # Netatmo-Wetterbereich in der Nähe? Dann gleich als Nachbarschaftswerte eintragen.
+        return self.async_create_entry(title=self._name, data=data, options=netatmo.suggest(self.hass, lat, lon))
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            lat, lon = _coords(user_input)
+            lat, lon = self._where = _coords(user_input)
+            # a blank name would give a device and entity IDs without a name
+            self._name = user_input[CONF_NAME].strip() or DEFAULT_NAME
             await self.async_set_unique_id(f"{lat:.3f},{lon:.3f}")
             self._abort_if_unique_id_configured()
-            if not (errors := await self._check(lat, lon)):
-                # Netatmo-Wetterbereich in der Nähe? Dann gleich als Nachbarschaftswerte eintragen.
-                return self.async_create_entry(
-                    # a blank name would give a device and entity IDs without a name
-                    title=user_input[CONF_NAME].strip() or DEFAULT_NAME,
-                    data={CONF_LATITUDE: lat, CONF_LONGITUDE: lon},
-                    options=netatmo.suggest(self.hass, lat, lon),
-                )
+            if not (errors := await self._check()):
+                return self._finish() if await self._covered() else await self.async_step_no_warnings()
         home = {CONF_LATITUDE: self.hass.config.latitude, CONF_LONGITUDE: self.hass.config.longitude}
+        if user_input is not None:
+            # After an error the form shows what was entered
+            home = user_input[CONF_LOCATION]
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default=DEFAULT_NAME): TextSelector(),
+                vol.Required(CONF_NAME, default=self._name): TextSelector(),
                 vol.Required(CONF_LOCATION, default=home): LocationSelector(LocationSelectorConfig(radius=False)),
             }
         )
@@ -105,14 +142,14 @@ class WetterConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            lat, lon = _coords(user_input)
+            lat, lon = self._where = _coords(user_input)
             await self.async_set_unique_id(f"{lat:.3f},{lon:.3f}")
             self._abort_if_location_taken(entry)
-            if not (errors := await self._check(lat, lon)):
-                return self.async_update_reload_and_abort(
-                    entry, unique_id=self.unique_id, data={CONF_LATITUDE: lat, CONF_LONGITUDE: lon}
-                )
+            if not (errors := await self._check()):
+                return self._finish() if await self._covered() else await self.async_step_no_warnings()
         current = {CONF_LATITUDE: entry.data[CONF_LATITUDE], CONF_LONGITUDE: entry.data[CONF_LONGITUDE]}
+        if user_input is not None:
+            current = user_input[CONF_LOCATION]
         schema = vol.Schema(
             {vol.Required(CONF_LOCATION, default=current): LocationSelector(LocationSelectorConfig(radius=False))}
         )

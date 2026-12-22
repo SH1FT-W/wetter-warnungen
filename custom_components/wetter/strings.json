@@ -22,10 +22,15 @@
         "data_description": {
           "location": "Forecast for this point; observations from the nearest DWD station."
         }
+      },
+      "no_warnings": {
+        "title": "No warnings for this location",
+        "description": "There is a forecast for this location, but it lies outside Germany: the German warning services do not cover it. Wetter & Warnungen would never show a warning there, and the sensor \"Warning source down\" would stay on.\n\nSubmit sets it up for the weather only. To choose another location, close this dialog and start again."
       }
     },
     "error": {
-      "cannot_connect": "Bright Sky is unreachable or has no data for this location."
+      "cannot_connect": "The weather service (Bright Sky) does not answer right now. The location is not the reason; please try again in a few minutes.",
+      "no_weather": "There is no forecast for this location. Please choose a place in Germany."
     },
     "abort": {
       "already_configured": "This location is already configured.",

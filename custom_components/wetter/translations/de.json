@@ -22,10 +22,15 @@
         "data_description": {
           "location": "Für diesen Punkt wird vorhergesagt; gemessen wird an der nächsten DWD-Station."
         }
+      },
+      "no_warnings": {
+        "title": "Keine Warnungen für diesen Ort",
+        "description": "Für diesen Ort gibt es eine Vorhersage, er liegt aber außerhalb Deutschlands: Die deutschen Warndienste decken ihn nicht ab. Wetter & Warnungen würde dort nie eine Warnung zeigen, und der Sensor „Warnquelle gestört“ bliebe an.\n\nOK richtet ihn nur fürs Wetter ein. Für einen anderen Ort schließe diesen Dialog und beginne neu."
       }
     },
     "error": {
-      "cannot_connect": "Bright Sky ist nicht erreichbar oder hat für diesen Ort keine Daten."
+      "cannot_connect": "Der Wetterdienst (Bright Sky) antwortet gerade nicht. Am Ort liegt es nicht; versuche es in ein paar Minuten noch einmal.",
+      "no_weather": "Für diesen Ort gibt es keine Vorhersage. Wähle einen Ort in Deutschland."
     },
     "abort": {
       "already_configured": "Dieser Ort ist schon eingerichtet.",

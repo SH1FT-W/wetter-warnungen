@@ -478,6 +478,62 @@ async def test_config_flow_cannot_connect(hass: HomeAssistant, aioclient_mock: A
     assert result["type"] is FlowResultType.FORM and result["errors"] == {"base": "cannot_connect"}
 
 
+async def test_config_flow_no_weather(hass: HomeAssistant, brightsky: AiohttpClientMocker) -> None:
+    """Bright Sky answers but knows no forecast for the place: another message than for an outage, input is kept."""
+    brightsky.clear_requests()
+    brightsky.get(f"{API_URL}/weather", status=404, json={"detail": "No sources match your criteria"})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    where = {CONF_LATITUDE: -48.0, CONF_LONGITUDE: -120.0}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: "Boot", CONF_LOCATION: where}
+    )
+    assert result["type"] is FlowResultType.FORM and result["errors"] == {"base": "no_weather"}
+    assert {str(k): k.default() for k in result["data_schema"].schema} == {CONF_NAME: "Boot", CONF_LOCATION: where}
+
+
+async def test_config_flow_outside_germany(hass: HomeAssistant, brightsky: AiohttpClientMocker) -> None:
+    """Forecast yes, warnings never: said before the entry is created."""
+    brightsky._mocks[:] = [m for m in brightsky._mocks if str(m._url) != f"{API_URL}/alerts"]
+    brightsky.get(f"{API_URL}/alerts", status=404, json={"detail": "Requested position is not covered by the DWD"})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    where = {CONF_LATITUDE: 48.85, CONF_LONGITUDE: 2.35}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: "Paris", CONF_LOCATION: where}
+    )
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "no_warnings"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY and result["title"] == "Paris"
+    assert result["data"] == where
+    await hass.async_block_till_done()
+
+
+async def test_reconfigure_outside_germany(
+    hass: HomeAssistant, brightsky: AiohttpClientMocker, entry: MockConfigEntry
+) -> None:
+    """Move of an existing entry: same question; an outage of the warnings alone does not ask it."""
+    await _setup(hass, entry)
+    brightsky._mocks[:] = [m for m in brightsky._mocks if str(m._url) != f"{API_URL}/alerts"]
+    brightsky.get(f"{API_URL}/alerts", status=404)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_LOCATION: {CONF_LATITUDE: 48.0, CONF_LONGITUDE: 2.0}}
+    )
+    assert result["step_id"] == "no_warnings"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.data == {CONF_LATITUDE: 48.0, CONF_LONGITUDE: 2.0} and entry.unique_id == "48.000,2.000"
+
+    brightsky._mocks[:] = [m for m in brightsky._mocks if str(m._url) != f"{API_URL}/alerts"]
+    brightsky.get(f"{API_URL}/alerts", status=502)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_LOCATION: {CONF_LATITUDE: LAT, CONF_LONGITUDE: LON}}
+    )
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+
+
 async def test_options_flow(hass: HomeAssistant, brightsky: AiohttpClientMocker, entry: MockConfigEntry) -> None:
     await _setup(hass, entry)
     hass.states.async_set("sensor.umgebung_temperatur", "15.0", {"device_class": "temperature"})
@@ -907,7 +963,9 @@ async def test_move_drops_state_of_old_place(
     await _reconfigure(hass, entry, 52.6, 13.5)
     assert hass.states.get("sensor.wetter_warnungen").state == "0", "no warnings of the old place"
     assert hass.states.get("binary_sensor.wetter_warnung_4").attributes["region"] == "Neustadt"
-    assert brightsky.call_count == 4, "check in the flow, then weather and warnings fetched at once for the new place"
+    assert brightsky.call_count == 5, (
+        "two checks in the flow (forecast, warnings), then weather and warnings fetched at once for the new place"
+    )
 
 
 async def test_state_of_older_version_kept_and_tagged(
@@ -941,7 +999,7 @@ async def test_same_place_keeps_state(
     for lat in (LAT, LAT + 0.00001):
         _elsewhere(brightsky)
         await _reconfigure(hass, entry, lat, LON)
-        assert brightsky.call_count == 1, "only the check in the flow, the saved state is shown"
+        assert brightsky.call_count == 2, "only the checks in the flow, the saved state is shown"
         assert hass.states.get("binary_sensor.wetter_warnung_4").attributes["region"] == "Musterstadt"
         assert int(hass.states.get("sensor.wetter_warnungen").state) > 0
         assert {k: v for k, v in hass_storage.items() if k.startswith(f"{DOMAIN}.")} == saved

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Einrichten und Ort ändern:** Der Dialog unterscheidet jetzt, ob es für den Ort keine Vorhersage gibt oder ob der Wetterdienst gerade nicht antwortet. Nach einem Fehler bleiben Name und Ort stehen. Liegt der Ort außerhalb Deutschlands, sagt der Dialog vorher, dass dort nie Warnungen kommen.
+
 ## 26.12.6 (22.12.2026)
 
 - **Neu: *Warnquelle gestört*.** Der Diagnose-Sensor geht an, wenn DWD oder NINA seit 10 Minuten nicht antwortet, denn dann können neue Warnungen fehlen. Attribute `sources` (welche) und `since` (seit wann, auch über einen Neustart). Bisher stand ein Ausfall nur im Attribut `stale`. Im Protokoll steht je Quelle eine Warnung und eine Zeile, wenn sie wieder antwortet. README: Beispiel für eine Nachricht.
