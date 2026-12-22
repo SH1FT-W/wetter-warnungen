@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Neu: *Warnquelle gestört*.** Der Diagnose-Sensor geht an, wenn DWD oder NINA seit 10 Minuten nicht antwortet, denn dann können neue Warnungen fehlen. Attribute `sources` (welche) und `since` (seit wann, auch über einen Neustart). Bisher stand ein Ausfall nur im Attribut `stale`. Im Protokoll steht je Quelle eine Warnung und eine Zeile, wenn sie wieder antwortet. README: Beispiel für eine Nachricht.
+- **Fix falsche Entwarnung:** Antwortete Bright Sky zwar, aber ohne Warnliste (etwa bei Wartung), galt das als „keine Warnungen“. Jetzt zählt es als Ausfall, die letzten Warnungen bleiben stehen.
+- **Fix eine unlesbare NINA-Meldung hielt alles auf:** Kam eine einzige Meldung in unerwarteter Form, blieb die ganze Warnliste stehen, auch neue DWD-Warnungen fehlten. Jetzt erscheint sie mit dem, was lesbar ist, und Fehler bei NINA halten die DWD-Warnungen nie mehr auf.
+- **Warntexte lesbar:** Zeichen wie `&quot;`, die in NINA-Meldungen stehen, erscheinen als Anführungszeichen, und ein Text wie „Pegel <300 cm, später >400 cm“ verliert keine Wörter mehr. Links ohne `https://` („www. …“) landen jetzt in `more_info_url`, statt zu fehlen.
+- **Ereignisse:** `wetter_warning_new` und `wetter_warning_ended` tragen zusätzlich `place` (Name des Eintrags, für mehrere Orte) und `active` (wie viele Warnungen dort jetzt gelten). Mit `active == 0` kommt eine Entwarnung erst, wenn wirklich keine Warnung mehr gilt, auch wenn der DWD eine Warnung unter neuer Kennung fortführt. README: Beispiel.
+- **Datenbank:** Die Liste `warnings` des Sensors *Warnungen* wird nicht mehr aufgezeichnet. Mehrere lange Warntexte überschritten die 16 KB, die der Recorder annimmt, dann fehlten alle Attribute im Verlauf. Anzeige und Automationen ändern sich nicht, der Verlauf der einzelnen Warnungen steht bei *Warnung 1* bis *5*.
+- **Diagnose** schwärzt jetzt auch `affected_areas` der Warnungen (bei DWD die Gemeinde).
+- Einrichten: Ein Name nur aus Leerzeichen wird zu „Wetter“ (vorher ein Gerät ohne Namen).
+
 ## 26.12.5 (20.12.2026)
 
 - **UV-Index in der Tagesvorhersage:** Die tägliche Vorhersage der Wetter-Entität (`weather.get_forecasts`, Wetterkarten) trägt für heute, morgen und übermorgen den UV-Index des DWD (`uv_index`), vom selben Ort wie der Sensor *UV-Index* (nächster der 38 DWD-Orte ohne Bergstationen, höchstens 200 km entfernt). Gibt es für einen Tag keinen Wert, etwa ab dem vierten Tag, ohne UV-Ort in der Nähe oder bei abgeschaltetem Pollenflug und UV-Index, fehlt das Feld, statt einen falschen Wert zu zeigen. Um Mitternacht rückt der Wert mit den Sensoren auf den nächsten Tag, Karten bekommen ihn dann sofort. Einen aktuellen UV-Wert zeigt die Wetter-Entität weiterhin nicht, der DWD sagt nur Tageswerte voraus.

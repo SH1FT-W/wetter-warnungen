@@ -34,7 +34,7 @@ Das Wetter an deinem Zuhause in Home Assistant: die **Vorhersage des Deutschen W
 | Regen in X Minuten | Aus der stündlichen Vorhersage | alle 10 Minuten |
 | Regenradar | Niederschlagsradar des DWD über Bright Sky: dein Ort in 5-Minuten-Schritten für die nächsten zwei Stunden | alle 5 Minuten |
 
-Ist eine Quelle nicht erreichbar, bleiben ihre letzten Warnungen stehen: **keine falsche Entwarnung**. Abgelaufene Warnungen verschwinden trotzdem pünktlich.
+Ist eine Quelle nicht erreichbar, bleiben ihre letzten Warnungen stehen: **keine falsche Entwarnung**. Abgelaufene Warnungen verschwinden trotzdem pünktlich. Dauert der Ausfall länger als 10 Minuten, meldet ihn der Sensor *Warnquelle gestört*.
 
 **Neu in 26.12:** UV-Index in der Tagesvorhersage. Fällt Bright Sky aus, gilt die letzte Vorhersage bis zu 24 Stunden weiter, statt dass alle Entitäten *nicht verfügbar* werden. **Seit 26.11:** Regenradar mit *Regen in 15, 30 und 60 Minuten*, Pollenflug und UV-Index, *Regen in X Minuten* und Ereignisse je Warnung. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 
@@ -74,6 +74,7 @@ Alle gehören zu einem Dienst-Gerät je Ort. Die IDs gelten für den Namen **Wet
 | Sonneneinstrahlung | W/m², Vorhersage der laufenden Stunde |
 | `sensor.wetter_warnungen` | Anzahl der gültigen Warnungen. Attribute `area`, `highest_severity`, `warnings` (die schlimmste zuerst), `stale` (Quellen, die zuletzt nicht erreichbar waren) |
 | Warnung 1 bis 5 | An = Warnung auf diesem Platz, nach Schwere sortiert. Dieselben Attribute wie die NINA-Integration bis Home Assistant 2026.10 |
+| `binary_sensor.wetter_warnquelle_gestort` (Diagnose) | An, wenn DWD oder NINA seit 10 Minuten nicht antwortet: neue Warnungen können dann fehlen. Attribute `sources`, `since` |
 | `sensor.wetter_regen_in` | Minuten bis zum nächsten Niederschlag; dazu `binary_sensor.wetter_regen_in_der_nachsten_stunde` |
 | `sensor.wetter_regenradar` | Niederschlag am Ort laut Radar in mm/h. Attribut `forecast`: die nächsten zwei Stunden in 5-Minuten-Schritten |
 | `sensor.wetter_nachster_regen_radar` | Beginn des nächsten Niederschlags laut Radar, unbekannt ohne Regen in zwei Stunden |
@@ -93,7 +94,7 @@ Alle gehören zu einem Dienst-Gerät je Ort. Die IDs gelten für den Namen **Wet
 
 **Regen in:** Attribute `start`, `precipitation` (mm der Stunde), `precipitation_probability`, `source` (`measurement` oder `forecast`).
 
-**Regenradar:** Attribute `forecast` (Zeit → mm/h), `next_start`, `next_end`, `next_length` (Minuten), benannt wie in der Integration *DWD Precipitation Forecast*, damit Karten von dort weiter passen. `forecast` wird nicht in die Datenbank geschrieben. **Nächster Regen (Radar):** Attribute `end`, `length` (Minuten), `max` (mm/h), `sum` (mm).
+**Regenradar:** Attribute `forecast` (Zeit → mm/h), `next_start`, `next_end`, `next_length` (Minuten), benannt wie in der Integration *DWD Precipitation Forecast*, damit Karten von dort weiter passen. `forecast` wird nicht in die Datenbank geschrieben, ebenso wenig die Liste `warnings` des Sensors *Warnungen* (Warnung 1 bis 5 behalten ihren Verlauf). **Nächster Regen (Radar):** Attribute `end`, `length` (Minuten), `max` (mm/h), `sum` (mm).
 
 </details>
 
@@ -114,7 +115,42 @@ actions:
 mode: queued
 ```
 
-`wetter_warning_new` und `wetter_warning_ended` tragen `id`, `source` (`DWD` oder `NINA`), `provider`, `severity`, `headline`, `event`, `area`, `start`, `expires` und `entry_id`. Das Ende kommt mit dem Ablauf der Warnung oder, wenn sie 10 Minuten lang in keiner Antwort mehr vorkam; ist eine Quelle nicht erreichbar, kommt kein Ende.
+`wetter_warning_new` und `wetter_warning_ended` tragen `id`, `source` (`DWD` oder `NINA`), `provider`, `severity`, `headline`, `event`, `area`, `start`, `expires`, `entry_id`, `place` (Name des Eintrags, bei mehreren Orten) und `active` (wie viele Warnungen an diesem Ort jetzt gelten). Das Ende kommt mit dem Ablauf der Warnung oder, wenn sie 10 Minuten lang in keiner Antwort mehr vorkam; ist eine Quelle nicht erreichbar, kommt kein Ende.
+
+<details>
+<summary>Entwarnung, wenn keine Warnung mehr gilt</summary>
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: wetter_warning_ended
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.data.active == 0 }}"
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ trigger.event.data.place }}: keine Warnung mehr aktiv."
+```
+
+</details>
+
+<details>
+<summary>Nachricht, wenn eine Warnquelle ausfällt</summary>
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.wetter_warnquelle_gestort
+    to: "on"
+    for: "01:00:00"
+actions:
+  - action: notify.notify
+    data:
+      message: "Warnungen seit einer Stunde ohne Antwort von {{ state_attr('binary_sensor.wetter_warnquelle_gestort', 'sources') | join(' und ') }}. Bitte NINA-App oder Radio nutzen."
+```
+
+</details>
 
 <details>
 <summary>Wäsche rein, wenn Regen kommt</summary>
@@ -185,7 +221,7 @@ mode: queued
 
 - **Kein Konto, kein Schlüssel.** Alle Quellen sind öffentlich.
 - **Die Koordinaten des Orts** gehen an Bright Sky und einmalig an den Geodienst des DWD (für die Pollenregion), auf vier Nachkommastellen gerundet.
-- **Die Diagnose schwärzt** Koordinaten und Warngebiet. Die Warntexte selbst können Orte nennen.
+- **Die Diagnose schwärzt** Koordinaten und Warngebiete. Die Warntexte selbst können Orte nennen.
 
 ## Gut zu wissen
 
@@ -194,7 +230,7 @@ mode: queued
 - Das *Regenradar* sieht zwei Stunden weit und gilt für die Radarzelle deines Orts (1 km). *Regen in 60 Minuten* kommt aus dem Radar, *Regen in der nächsten Stunde* aus der stündlichen Vorhersage und deinem Regenmesser; die beiden können sich unterscheiden. Fällt das Radar aus, gilt das letzte Bild noch 30 Minuten weiter, danach sind nur seine Entitäten nicht verfügbar.
 - Ist Bright Sky nicht erreichbar, gilt die letzte Vorhersage bis zu 24 Stunden weiter. Die Messwerte der Station gelten noch eine Stunde, danach zeigen die Entitäten die Vorhersage der laufenden Stunde. Im Protokoll steht dazu einmal eine Warnung.
 - Lässt sich das Warngebiet einer neuen Kreis-Meldung nicht laden, wartet die Integration bis zu 5 Minuten und zeigt sie dann für den ganzen Kreis. Meldungen der höchsten Stufe (*Extreme*) erscheinen sofort.
-- Aktualisiert der DWD eine Warnung, bekommt sie oft eine neue Kennung. Das ergibt ein Ende- und ein Neu-Ereignis.
+- Aktualisiert der DWD eine Warnung, bekommt sie oft eine neue Kennung. Das ergibt ein Neu- und zehn Minuten später ein Ende-Ereignis; für eine Entwarnung deshalb `active` prüfen (Beispiel oben).
 - Liegt der Ort außerhalb der 27 Pollenregionen oder weiter als 200 km von einem UV-Ort, bleiben diese Sensoren unbekannt; die Tagesvorhersage hat dann keinen UV-Index. Ab dem vierten Tag gibt es nie einen, der DWD sagt den UV-Index nur bis übermorgen vorher.
 
 <a id="fehlersuche"></a>
